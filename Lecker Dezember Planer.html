@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecker Dezember 🍽️ – Planer</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --surface:#fcfcfb; --page:#f9f9f7; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --ring:rgba(11,11,11,.10);
+  --urlaub:#2a78d6; --weihnachten:#eb6834; --silvester:#1baf7a; --rest:#898781;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --surface:#1a1a19; --page:#0d0d0d; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+    --urlaub:#3987e5; --weihnachten:#d95926; --silvester:#199e70;
+  }
+}
+:root[data-theme="dark"]{
+  --surface:#1a1a19; --page:#0d0d0d; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+  --urlaub:#3987e5; --weihnachten:#d95926; --silvester:#199e70;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);
+  font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{font-size:26px;margin:0}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--ink2)}
+.controls{display:flex;gap:10px;align-items:center}
+.pers{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--ring);
+  border-radius:10px;padding:6px 10px}
+.pers button{width:28px;height:28px;border-radius:8px;border:1px solid var(--ring);background:transparent;
+  color:var(--ink);font-size:17px;cursor:pointer}
+.pers b{min-width:64px;text-align:center}
+.ghost{border:1px solid var(--ring);background:var(--surface);color:var(--ink);border-radius:10px;
+  padding:7px 12px;cursor:pointer;font-size:14px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 18px}
+nav button{border:1px solid var(--ring);background:var(--surface);color:var(--ink2);border-radius:999px;
+  padding:8px 16px;cursor:pointer;font-size:14.5px}
+nav button.on{background:var(--ink);color:var(--page);border-color:var(--ink);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--surface);border:1px solid var(--ring);border-radius:14px;padding:14px 16px}
+.tile .v{font-size:30px;font-weight:700;line-height:1.1}
+.tile .l{font-size:12.5px;color:var(--ink2);margin-top:3px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:4px 0 12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .dow{font-size:11.5px;color:var(--muted);text-align:center;padding:2px 0;text-transform:uppercase;letter-spacing:.04em}
+.day{border:1px solid var(--grid);border-radius:10px;min-height:86px;padding:6px;background:var(--surface)}
+.day.off{opacity:.35;border-style:dashed;min-height:40px}
+.day .num{font-size:12px;color:var(--ink2);font-weight:600}
+.day .num .mo{color:var(--muted);font-weight:400}
+.day.special{border-color:var(--axis);box-shadow:inset 0 2px 0 var(--sc,transparent)}
+.chip{display:block;font-size:11.5px;line-height:1.25;margin-top:5px;padding:3px 6px;border-radius:6px;
+  color:var(--ink);background:color-mix(in srgb,var(--c) 14%,transparent);
+  border-left:3px solid var(--c)}
+.chip.sugg{border-left-style:dashed;opacity:.85}
+.chip.rest{--c:var(--rest);font-style:italic}
+.tag{font-size:10px;color:var(--muted);display:block}
+.alerts li{margin:6px 0}
+.alerts b{font-weight:600}
+h2{font-size:19px;margin:4px 0 10px}
+h3{font-size:15px;margin:18px 0 8px;color:var(--ink2)}
+.dishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-bottom:8px}
+.dish{border:1px solid var(--grid);border-radius:12px;padding:12px 14px;background:var(--surface);
+  border-top:3px solid var(--c)}
+.dish h4{margin:0;font-size:15px}
+.dish .meta{font-size:12px;color:var(--muted);margin:2px 0 6px}
+.dish .note{font-size:12.5px;color:var(--ink2);background:color-mix(in srgb,var(--c) 10%,transparent);
+  border-radius:6px;padding:4px 8px;margin:6px 0}
+.dish details{font-size:13px}
+.dish summary{cursor:pointer;color:var(--ink2);font-size:12.5px;margin-top:4px}
+.dish ul{margin:6px 0 0;padding-left:18px;color:var(--ink2)}
+.dish li{margin:2px 0}
+.bar{height:8px;border-radius:99px;background:var(--grid);overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:var(--c);border-radius:99px;transition:width .25s}
+.progress{display:flex;align-items:center;gap:12px;margin:8px 0 14px;font-size:13px;color:var(--ink2)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.cat{margin-bottom:14px}
+.cat h5{margin:0 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;
+  border-bottom:1px solid var(--grid);padding-bottom:4px}
+label.it{display:flex;gap:10px;align-items:baseline;padding:5px 4px;border-radius:8px;cursor:pointer;font-size:14.5px}
+label.it:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+label.it input{width:17px;height:17px;accent-color:var(--c);transform:translateY(2px)}
+label.it .q{color:var(--ink2);min-width:86px;display:inline-block;font-variant-numeric:tabular-nums}
+label.it.done{opacity:.45;text-decoration:line-through}
+label.it .src{font-size:11.5px;color:var(--muted);margin-left:auto;text-align:right}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--page);
+  padding:9px 18px;border-radius:99px;font-size:13.5px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+section{display:none}
+section.on{display:block}
+@media print{
+  nav,.controls,.actions,.toast,.dish details,.tiles{display:none!important}
+  body{background:#fff;color:#000}
+  .card,.dish{border-color:#ccc;break-inside:avoid}
+  section{display:none!important} section.on{display:block!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Lecker Dezember 🍽️<small>Essensplan &amp; Einkauf · Dezember 2026 · Stand: Erinnerungen-Liste</small></h1>
+  <div class="controls">
+    <div class="pers" title="Portionen – alle Mengen werden umgerechnet">
+      <button id="pm">−</button><b><span id="pv">4</span> Pers.</b><button id="pp">+</button>
+    </div>
+    <button class="ghost" id="theme">🌓</button>
+    <button class="ghost" onclick="window.print()">🖨️ Drucken</button>
+  </div>
+</header>
+
+<nav id="nav"></nav>
+<main id="main"></main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ DATEN (Basis: 4 Personen) ============ */
+/* Kategorien */
+const CATS = ["Fleisch & Wurst","Fisch","Obst & Gemüse","Kühlregal & Molkerei","Brot & Backwaren","Vorrat & Konserven","Wein & Spirituosen","Gewürze & Basics (Vorrat prüfen)"];
+const F="Fleisch & Wurst", FI="Fisch", G="Obst & Gemüse", K="Kühlregal & Molkerei",
+      B="Brot & Backwaren", V="Vorrat & Konserven", W="Wein & Spirituosen", X="Gewürze & Basics (Vorrat prüfen)";
+
+const EVENTS = {
+  urlaub:      {label:"🎿 Urlaub (12.–18.12.)", color:"var(--urlaub)"},
+  weihnachten: {label:"🎄 Weihnachten (24.–26.12.)", color:"var(--weihnachten)"},
+  silvester:   {label:"🎆 Silvester & zwischen den Jahren", color:"var(--silvester)"}
+};
+
+/* ing: [Name, Menge(0 = nach Bedarf), Einheit, Kategorie] */
+const DISHES = [
+ {d:"2026-12-12",ev:"urlaub",n:"Spaghetti Bolognese 🍝",ing:[
+   ["Rinderhack",500,"g",F],["Spaghetti",500,"g",V],["Zwiebeln",2,"St.",G],["Knoblauch",3,"Zehen",G],
+   ["Karotten",2,"St.",G],["Staudensellerie",2,"Stangen",G],["Passierte Tomaten",700,"ml",V],
+   ["Tomatenmark",1,"EL ×2",X],["Rotwein, trocken",150,"ml",W],["Parmesan",100,"g",K],
+   ["Olivenöl",0,"",X],["Oregano & Lorbeer",0,"",X]]},
+ {d:"2026-12-13",ev:"urlaub",n:"Zürcher Geschnetzeltes mit Rösti 🥩🥔",ing:[
+   ["Kalbsgeschnetzeltes",600,"g",F],["Champignons",250,"g",G],["Zwiebel",1,"St.",G],
+   ["Schlagsahne",200,"ml",K],["Weißwein, trocken",100,"ml",W],["Zitrone",0.5,"St.",G],
+   ["Kartoffeln festkochend (Rösti)",1,"kg",G],["Petersilie",0.5,"Bund",G],["Mehl & Butter",0,"",X]]},
+ {d:"2026-12-14",ev:"urlaub",n:"Chili con Carne 🌶️🫘",ing:[
+   ["Rinderhack",500,"g",F],["Zwiebeln",2,"St.",G],["Knoblauch",2,"Zehen",G],["Paprika, rot",1,"St.",G],
+   ["Kidneybohnen",2,"Dosen",V],["Mais",1,"Dose",V],["Gehackte Tomaten",2,"Dosen",V],
+   ["Reis",300,"g",V],["Schmand",1,"Becher",K],["Tomatenmark",1,"EL ×2",X],
+   ["Chili, Kreuzkümmel, Paprikapulver",0,"",X]]},
+ {d:"2026-12-15",ev:"urlaub",n:"Thunfisch-Avocado-Sandwiches 🥪",ing:[
+   ["Sandwichbrot / Ciabatta",8,"Scheiben",B],["Thunfisch",2,"Dosen",V],["Avocados, reif",2,"St.",G],
+   ["Limette",1,"St.",G],["Rote Zwiebel",1,"St.",G],["Tomaten",2,"St.",G],
+   ["Salatblätter",1,"kl. Kopf",G],["Mayonnaise",0,"",X]]},
+ {d:"2026-12-16",ev:"urlaub",n:"Fleischfondue 🫕",note:"Fleisch erst vor Ort frisch kaufen",ing:[
+   ["Rinderfilet",400,"g",F],["Schweinefilet",300,"g",F],["Hähnchenbrust",300,"g",F],
+   ["Fondue-Öl",1,"l",V],["Baguette",2,"St.",B],["Mayonnaise & Joghurt (Saucen)",1,"Set",K],
+   ["Cornichons",1,"Glas",V],["Silberzwiebeln",1,"Glas",V],["Ketchup, Curry, Knoblauch (Saucen)",0,"",X]]},
+ {d:"2026-12-17",ev:"urlaub",n:"Lachsnudeln 🐟🍝",ing:[
+   ["Lachsfilet",400,"g",FI],["Bandnudeln",500,"g",V],["Schlagsahne",200,"ml",K],
+   ["Crème fraîche",100,"g",K],["Schalotten",2,"St.",G],["Knoblauch",1,"Zehe",G],
+   ["Weißwein, trocken",100,"ml",W],["Dill",1,"Bund",G],["Zitrone",1,"St.",G],["Parmesan",50,"g",K]]},
+ {d:"2026-12-18",ev:"urlaub",n:"Pizza essen gehen 🍕👨‍🍳",rest:true},
+
+ {d:"2026-12-24",ev:"weihnachten",n:"Rehrücken 🦌👼",note:"Vorbestellt – Abholung 23.12.!",ing:[
+   ["Rehrücken (vorbestellt!)",1,"St.",F],["Schalotten",3,"St.",G],["Wildfond",400,"ml",V],
+   ["Rotwein, kräftig",250,"ml",W],["Schlagsahne",150,"ml",K],["Preiselbeeren",1,"Glas",V],
+   ["Spätzle",600,"g",K],["Rotkohl",1,"Glas",V],["Wacholder, Lorbeer, Thymian",0,"",X],["Butter",0,"",X]]},
+ {d:"2026-12-24",ev:"weihnachten",n:"Feldsalat mit Speck & Croutons 🥗",ing:[
+   ["Feldsalat",200,"g",G],["Speckwürfel",150,"g",F],["Weißbrot (Croutons)",4,"Scheiben",B],
+   ["Schalotte",1,"St.",G],["Essig, Öl, Senf, Honig",0,"",X]]},
+ {d:"2026-12-25",ev:"weihnachten",n:"Cervo Tonnato 🦌🎣",note:"Hirschkeule vorbestellt – Abholung 23.12.!",ing:[
+   ["Hirschkeule (vorbestellt!)",1,"St.",F],["Suppengemüse (Karotte, Sellerie, Lauch)",1,"Bund",G],
+   ["Thunfisch in Öl",1,"Dose",V],["Sardellenfilets",4,"St.",V],["Kapern",1,"Glas",V],
+   ["Mayonnaise",1,"Glas",V],["Zitrone",1,"St.",G],["Rucola",100,"g",G],["Parmesan",50,"g",K]]},
+ {d:"2026-12-25",ev:"weihnachten",n:"Ochsenbäckchen 🐃🍲",note:"Beim Metzger vorbestellen empfohlen",ing:[
+   ["Ochsenbäckchen",1.2,"kg",F],["Rotwein, kräftig",750,"ml",W],["Karotten",3,"St.",G],
+   ["Knollensellerie",0.25,"St.",G],["Lauch",1,"Stange",G],["Zwiebeln",2,"St.",G],
+   ["Rinderfond",500,"ml",V],["Kartoffeln mehlig (Püree)",1,"kg",G],["Milch",200,"ml",K],
+   ["Tomatenmark",1,"EL ×2",X],["Lorbeer & Thymian",0,"",X],["Butter & Muskat",0,"",X]]},
+ {d:"2026-12-26",ev:"weihnachten",n:"Black Cod Filet 🐟",note:"TK (Kohlfisch/Köhler/Seelachs) – am 25.12. abends in den Kühlschrank zum Auftauen",ing:[
+   ["Black Cod / Seelachs-Filet (TK)",700,"g",FI],["Helle Misopaste",100,"g",V],["Mirin",100,"ml",V],
+   ["Sake (oder trockener Sherry)",100,"ml",W],["Pak Choi",400,"g",G],["Jasminreis",300,"g",V],
+   ["Ingwer",1,"Stück",G],["Zucker & Sesam",0,"",X]]},
+ {d:"2026-12-26",ev:"weihnachten",n:"Blutwurststrudel mit Apfel 🥟🍎",note:"Rezept: Andreas Reeb",ing:[
+   ["Blutwurst",400,"g",F],["Äpfel, säuerlich (z.B. Boskop)",2,"St.",G],["Zwiebel",1,"St.",G],
+   ["Strudel-/Blätterteig",1,"Rolle",K],["Ei",1,"St.",K],["Majoran",0,"",X]]},
+ {d:"2026-12-26",ev:"weihnachten",n:"Feldsalat 🥗",ing:[
+   ["Feldsalat",150,"g",G],["Essig, Öl, Senf, Honig",0,"",X]]},
+ {d:"2026-12-27",ev:"weihnachten",n:"L’Ancora 🍴",rest:true},
+
+ {d:"2026-12-28",ev:"silvester",sugg:true,n:"Türkische Nudeln 🦋🐂",ing:[
+   ["Rinderhack",400,"g",F],["Farfalle",500,"g",V],["Griechischer Joghurt",400,"g",K],
+   ["Knoblauch",3,"Zehen",G],["Zwiebel",1,"St.",G],["Butter",80,"g",K],
+   ["Minze, frisch oder getrocknet",0.5,"Bund",G],["Tomatenmark",1,"EL ×2",X],["Pul Biber / Paprikapulver",0,"",X]]},
+ {d:"2026-12-29",ev:"silvester",sugg:true,n:"Zürcher Geschnetzeltes (2. Runde) 🥩",ing:[
+   ["Kalbsgeschnetzeltes",600,"g",F],["Champignons",250,"g",G],["Zwiebel",1,"St.",G],
+   ["Schlagsahne",200,"ml",K],["Weißwein, trocken",100,"ml",W],["Zitrone",0.5,"St.",G],
+   ["Kartoffeln festkochend (Rösti)",1,"kg",G],["Petersilie",0.5,"Bund",G],["Mehl & Butter",0,"",X]]},
+ {d:"2026-12-30",ev:"silvester",sugg:true,n:"Saltimbocca 🐂🌿",ing:[
+   ["Kalbsschnitzel, klein",600,"g",F],["Parmaschinken",8,"Scheiben",F],["Salbei, frisch",1,"Bund",G],
+   ["Weißwein, trocken",150,"ml",W],["Kartoffeln (Rosmarinkartoffeln)",1,"kg",G],
+   ["Rosmarin",2,"Zweige",G],["Mehl & Butter",0,"",X]]},
+ {d:"2026-12-31",ev:"silvester",sugg:true,n:"Raclette 🧀🥔",note:"Käse ggf. an der Theke vorbestellen",ing:[
+   ["Raclettekäse",800,"g",K],["Kartoffeln, klein festkochend",1.5,"kg",G],
+   ["Minutensteaks & Hähnchen, gemischt",600,"g",F],["Paprika",2,"St.",G],["Champignons",250,"g",G],
+   ["Rote Zwiebel",1,"St.",G],["Cornichons",1,"Glas",V],["Silberzwiebeln",1,"Glas",V],
+   ["Baguette",1,"St.",B],["Ananas (Dose, optional)",1,"Dose",V]]},
+ {d:"2027-01-01",ev:"silvester",sugg:true,n:"Pfefferrahmsteak mit breiten Eiernudeln 🥩🍽️",ing:[
+   ["Rinderhüft- oder Filetsteaks (à 200 g)",4,"St.",F],["Grüner Pfeffer (Glas)",1,"Glas",V],
+   ["Schlagsahne",250,"ml",K],["Cognac / Weinbrand",4,"cl",W],["Rinderfond",200,"ml",V],
+   ["Breite Eiernudeln",500,"g",V],["Schalotten",2,"St.",G],["Butter",0,"",X]]}
+];
+
+const ALERTS = [
+ ["23.12.","<b>Metzger:</b> Rehrücken 🦌 und Hirschkeule 🦌 abholen – beides ist vorbestellt!"],
+ ["25.12. abends","<b>Black Cod (TK)</b> zum Auftauen in den Kühlschrank legen."],
+ ["vorab","<b>Ochsenbäckchen</b> (1,2 kg) beim Metzger vorbestellen – nicht immer vorrätig."],
+ ["vorab","<b>Blutwurststrudel:</b> Rezept von Andreas Reeb besorgen."],
+ ["30.12.","<b>Raclettekäse & Fondue-/Raclette-Fleisch</b> frisch kaufen (nicht zu früh)."],
+ ["Hinweis","Gerichte mit gestricheltem Rand sind <b>Terminvorschläge</b> (28.12.–01.01.) – in der Liste stehen sie ohne Datum."]
+];
+
+/* ============ STATE ============ */
+const LS="ld26-";
+let persons = +(localStorage.getItem(LS+"p")||4);
+let checked = JSON.parse(localStorage.getItem(LS+"c")||"{}");
+let tab = localStorage.getItem(LS+"t")||"plan";
+const f = () => persons/4;
+
+function fq(q,u){
+  if(!q) return "";
+  let v=q*f();
+  if(["St.","Dosen","Dose","Glas","Rolle","Bund","Scheiben","Stangen","Zehen","Set","kl. Kopf","Stange","Stück","Becher","Zweige"].includes(u))
+    v=Math.max(Math.round(v*4)/4, q>=1?1:v);
+  else if(v>=100) v=Math.round(v/10)*10;
+  else v=Math.round(v*10)/10;
+  let s;
+  if(v===0.25) s="\u00bc"; else if(v===0.5) s="\u00bd"; else if(v===0.75) s="\u00be";
+  else if(v%1===0.5&&v<10) s=Math.floor(v)+"\u00bd";
+  else s=(""+v).replace(".",",");
+  return s+(u?" "+u:"");
+}
+
+/* Einkaufsliste je Event aggregieren */
+function shopping(ev){
+  const map={};
+  DISHES.filter(x=>x.ev===ev&&!x.rest).forEach(dish=>{
+    dish.ing.forEach(([n,q,u,c])=>{
+      const k=n+"|"+u+"|"+c;
+      if(!map[k]) map[k]={n,q:0,u,c,src:[]};
+      map[k].q+=q; map[k].src.push(dish.n.replace(/\s*[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}‍]+/gu,"").trim());
+    });
+  });
+  const byCat={};
+  Object.values(map).forEach(it=>{ (byCat[it.c]=byCat[it.c]||[]).push(it); });
+  for(const c in byCat) byCat[c].sort((a,b)=>a.n.localeCompare(b.n,"de"));
+  return byCat;
+}
+
+/* ============ RENDER ============ */
+const DOW=["Mo","Di","Mi","Do","Fr","Sa","So"];
+function esc(s){return s.replace(/</g,"&lt;")}
+
+function renderCal(){
+  let html='<div class="cal">'+DOW.map(d=>`<div class="dow">${d}</div>`).join("");
+  const start=new Date(2026,11,7), end=new Date(2027,0,3);
+  for(let t=new Date(start); t<=end; t.setDate(t.getDate()+1)){
+    const iso=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
+    const active = iso>="2026-12-12";
+    const dishes=DISHES.filter(x=>x.d===iso);
+    const special=["2026-12-24","2026-12-25","2026-12-26","2026-12-31","2027-01-01"].includes(iso);
+    const evc=dishes[0]?EVENTS[dishes[0].ev]?.color:"transparent";
+    html+=`<div class="day${active?"":" off"}${special?" special":""}" style="--sc:${special?evc:"transparent"}">
+      <span class="num">${t.getDate()}. <span class="mo">${t.getMonth()===11?"Dez":"Jan"}</span></span>`;
+    dishes.forEach(x=>{
+      const c=x.rest?"var(--rest)":EVENTS[x.ev].color;
+      html+=`<span class="chip${x.sugg?" sugg":""}${x.rest?" rest":""}" style="--c:${c}">${esc(x.n)}${x.sugg?'<span class="tag">Vorschlag</span>':""}${x.note&&!x.sugg?'<span class="tag">'+esc(x.note)+'</span>':""}</span>`;
+    });
+    html+="</div>";
+  }
+  return html+"</div>";
+}
+
+function renderPlan(){
+  const nItems=Object.values(EVENTS).map((_,i)=>0);
+  let total=0; for(const ev in EVENTS){ const s=shopping(ev); for(const c in s) total+=s[c].length; }
+  const nDishes=DISHES.filter(x=>!x.rest).length, nRest=DISHES.filter(x=>x.rest).length;
+  const done=Object.keys(checked).filter(k=>checked[k]).length;
+  return `
+  <div class="tiles">
+    <div class="tile"><div class="v">${nDishes}</div><div class="l">Gerichte zu kochen</div></div>
+    <div class="tile"><div class="v">${nRest}</div><div class="l">Restaurant-Abende 🍴</div></div>
+    <div class="tile"><div class="v">${total}</div><div class="l">Einkaufspositionen gesamt</div></div>
+    <div class="tile"><div class="v">${done}</div><div class="l">davon schon abgehakt ✅</div></div>
+  </div>
+  <div class="card">
+    <h2>📅 Dezember-Plan</h2>
+    <div class="legend">
+      <span><i style="background:var(--urlaub)"></i>Urlaub</span>
+      <span><i style="background:var(--weihnachten)"></i>Weihnachten</span>
+      <span><i style="background:var(--silvester)"></i>Silvester &amp; zwischen den Jahren</span>
+      <span><i style="background:var(--rest)"></i>Restaurant</span>
+    </div>
+    ${renderCal()}
+  </div>
+  <div class="card alerts">
+    <h2>⏰ Nicht vergessen</h2>
+    <ul>${ALERTS.map(([d,t])=>`<li><b>${d}</b> – ${t}</li>`).join("")}</ul>
+  </div>`;
+}
+
+function renderEvent(ev){
+  const E=EVENTS[ev], list=shopping(ev);
+  const dishes=DISHES.filter(x=>x.ev===ev);
+  let items=0, done=0;
+  for(const c in list) list[c].forEach(it=>{ items++; if(checked[ev+"::"+it.n+"|"+it.u]) done++; });
+  const pct=items?Math.round(done/items*100):0;
+
+  let html=`<div class="card" style="--c:${E.color}">
+    <h2>${E.label}</h2>
+    <div class="dishes">`+
+    dishes.map(x=>{
+      const dt=new Date(x.d);
+      const lbl=`${DOW[(dt.getDay()+6)%7]} ${dt.getDate()}.${dt.getMonth()+1}.${x.sugg?" (Vorschlag)":""}`;
+      return `<div class="dish" style="--c:${x.rest?"var(--rest)":E.color}">
+        <h4>${esc(x.n)}</h4><div class="meta">${lbl}${x.rest?" · Restaurant 🍴":""}</div>
+        ${x.note?`<div class="note">💡 ${esc(x.note)}</div>`:""}
+        ${x.rest?"":`<details><summary>Zutaten (${x.ing.length}) für <b>${persons}</b> Pers.</summary>
+          <ul>${x.ing.map(([n,q,u])=>`<li>${fq(q,u)||"n. B."} ${esc(n)}</li>`).join("")}</ul></details>`}
+      </div>`;
+    }).join("")+`</div></div>
+
+  <div class="card" style="--c:${E.color}">
+    <h2>🛒 Einkaufsliste – ${E.label.replace(/^[^ ]+ /,"")}</h2>
+    <div class="progress"><div class="bar" style="--c:${E.color}"><i style="width:${pct}%"></i></div><span>${done}/${items} erledigt</span></div>
+    <div class="actions">
+      <button class="ghost" onclick="copyList('${ev}')">📋 Liste kopieren</button>
+      <button class="ghost" onclick="window.print()">🖨️ Drucken</button>
+      <button class="ghost" onclick="resetList('${ev}')">↺ Häkchen zurücksetzen</button>
+    </div>`;
+  CATS.forEach(c=>{
+    if(!list[c]) return;
+    html+=`<div class="cat"><h5>${c}</h5>`+
+      list[c].map(it=>{
+        const key=ev+"::"+it.n+"|"+it.u, ck=!!checked[key];
+        const srcs=[...new Set(it.src)];
+        return `<label class="it${ck?" done":""}" style="--c:${E.color}">
+          <input type="checkbox" ${ck?"checked":""} onchange="toggle('${key.replace(/'/g,"\\'")}')">
+          <span class="q">${fq(it.q,it.u)||"n. B."}</span><span>${esc(it.n)}</span>
+          <span class="src">${srcs.length>1?srcs.length+"× Gerichte":esc(srcs[0]||"")}</span>
+        </label>`;
+      }).join("")+"</div>";
+  });
+  return html+"</div>";
+}
+
+function copyList(ev){
+  const E=EVENTS[ev], list=shopping(ev);
+  let out=`🛒 Einkauf ${E.label} – ${persons} Personen\n`;
+  CATS.forEach(c=>{
+    if(!list[c]) return;
+    out+=`\n${c.toUpperCase()}\n`;
+    list[c].forEach(it=>{ out+=`${checked[ev+"::"+it.n+"|"+it.u]?"☑":"☐"} ${fq(it.q,it.u)||"n. B."} ${it.n}\n`; });
+  });
+  navigator.clipboard.writeText(out).then(()=>toast("Liste kopiert – z. B. in Erinnerungen/Notizen einfügen 📋"),
+    ()=>toast("Kopieren nicht möglich"));
+}
+function resetList(ev){
+  for(const k in checked) if(k.startsWith(ev+"::")) delete checked[k];
+  save(); render();
+}
+function toggle(k){ checked[k]=!checked[k]; save(); render(); }
+function save(){ localStorage.setItem(LS+"c",JSON.stringify(checked)); localStorage.setItem(LS+"p",persons); localStorage.setItem(LS+"t",tab); }
+function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2500); }
+
+const TABS={plan:"📅 Überblick",urlaub:"🎿 Urlaub",weihnachten:"🎄 Weihnachten",silvester:"🎆 Silvester"};
+function render(){
+  document.getElementById("nav").innerHTML=Object.entries(TABS)
+    .map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';save();render()">${l}</button>`).join("");
+  document.getElementById("main").innerHTML=
+    `<section class="${tab==="plan"?"on":""}">${tab==="plan"?renderPlan():""}</section>`+
+    Object.keys(EVENTS).map(ev=>`<section class="${tab===ev?"on":""}">${tab===ev?renderEvent(ev):""}</section>`).join("");
+  document.getElementById("pv").textContent=persons;
+}
+document.getElementById("pm").onclick=()=>{ if(persons>2){persons--; save(); render();} };
+document.getElementById("pp").onclick=()=>{ if(persons<12){persons++; save(); render();} };
+document.getElementById("theme").onclick=()=>{
+  const r=document.documentElement, cur=r.dataset.theme;
+  const dark=matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = cur ? (cur==="dark"?"light":"dark") : (dark?"light":"dark");
+};
+render();
+</script>
+</body>
+</html>
