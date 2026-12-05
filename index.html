@@ -278,7 +278,7 @@ const SEED = [
 const LS="ld26-";
 let persons, checked, tab, curWeek, calMonth, DATA;
 let editing=null, draft=null, draftNew=false, evDraft=null;
-let recipes={};
+let recipes={}, recOnly=false;
 
 /* ============ HELFER ============ */
 const DOW=["Mo","Di","Mi","Do","Fr","Sa","So"];
@@ -357,7 +357,7 @@ function renderCal(){
   const first=new Date(y,m-1,1,12), last=new Date(y,m,0,12);
   const start=new Date(first); start.setDate(1-((first.getDay()+6)%7));
   const end=new Date(last); end.setDate(last.getDate()+6-((last.getDay()+6)%7));
-  let html=`<div class="mnav"><button class="ghost" onclick="calShift(-1)">◀</button><h2>${MONN[m-1]} ${y}</h2><button class="ghost" onclick="calShift(1)">▶</button></div>`;
+  let html=`<div class="mnav"><button class="ghost" onclick="calShift(-1)">◀</button><h2>${MONN[m-1]} ${y}</h2><button class="ghost" onclick="calShift(1)">▶</button><button class="ghost" onclick="addDish(null,null)">＋ Gericht</button></div>`;
   html+='<div class="cal">'+DOW.map(d=>`<div class="dow">${d}</div>`).join("");
   for(let t=new Date(start); t<=end; t.setDate(t.getDate()+1)){
     const ds=iso(t), inM=t.getMonth()===m-1;
@@ -451,13 +451,13 @@ function editForm(x){
   return `<div class="edit">
     <div class="efields">
       <input list="recList" value="${att(d.n)}" placeholder="Name des Gerichts" autocomplete="off" oninput="draft.n=this.value;recApply()">\n      <datalist id="recList">${Object.values(recipes).sort((a,b)=>a.n.localeCompare(b.n,"de")).map(r=>`<option value="${att(r.n)}">`).join("")}</datalist>
-      <input type="date" value="${d.d}" oninput="draft.d=this.value;evAuto()">
+      ${recOnly?"":`<input type="date" value="${d.d}" oninput="draft.d=this.value;evAuto()">
       <select onchange="draft.ev=this.value||''" title="Zu welchem Ereignis (und dessen Einkaufsliste) gehört das Gericht?">
         <option value="">📆 Nur Wochenplan</option>
         ${Object.entries(DATA.events).map(([k,E])=>`<option value="${k}"${(d.ev||"")===k?" selected":""}>${esc(E.label)}</option>`).join("")}
-      </select>
+      </select>`}
       <input value="${att(d.note)}" placeholder="Notiz (optional)" oninput="draft.note=this.value">
-      <label class="ck"><input type="checkbox" ${d.rest?"checked":""} onchange="draft.rest=this.checked;render()"> Restaurant 🍴</label>
+      ${recOnly?"":`<label class="ck"><input type="checkbox" ${d.rest?"checked":""} onchange="draft.rest=this.checked;render()"> Restaurant 🍴</label>`}
     </div>
     ${d.rest?"":`<div class="hint">Mengen gelten für ${x.base||4} Personen (Basis) – skaliert wird über die Pers.-Knöpfe am Gericht.</div>`+
       d.ing.map((r,j)=>`<div class="erow">
@@ -522,7 +522,7 @@ function renderWeeks(){
   let html=`<div class="wknav">`+weekList().map(w=>
     `<button class="${w===curWeek?"on":""}" onclick="curWeek='${w}';save();render()">KW ${kw(w)} · ${fmtD(w)}</button>`).join("")+`</div>`;
   html+=`<div class="card" style="--c:var(--week)">
-    <div class="mnav"><button class="ghost" onclick="shiftWeek(-1)">◀</button><h2>📆 KW ${kw(curWeek)} · ${rangeLbl(curWeek)}</h2><button class="ghost" onclick="shiftWeek(1)">▶</button></div>
+    <div class="mnav"><button class="ghost" onclick="shiftWeek(-1)">◀</button><h2>📆 KW ${kw(curWeek)} · ${rangeLbl(curWeek)}</h2><button class="ghost" onclick="shiftWeek(1)">▶</button><button class="ghost" onclick="addDish(null,curWeek)">＋ Gericht</button></div>
     <div class="dishes">`;
   for(let i=0;i<7;i++){
     const ds=addDays(curWeek,i);
@@ -562,7 +562,7 @@ function startEdit(id){
 }
 function cancelEdit(){
   if(draftNew) DATA.dishes=DATA.dishes.filter(x=>x.id!==editing);
-  draftNew=false; editing=null; draft=null; render();
+  recOnly=false; draftNew=false; editing=null; draft=null; render();
 }
 function saveEdit(id){
   if(!draft.n.trim()){ toast("Bitte einen Namen für das Gericht eingeben ✏️"); return; }
@@ -571,6 +571,12 @@ function saveEdit(id){
   x.n=draft.n.trim(); x.d=draft.d||null; x.note=draft.note.trim(); x.ev=draft.ev||null;
   if(draft.rest){ x.rest=true; x.ing=[]; } else { delete x.rest; x.ing=draft.ing.filter(r=>(""+r[0]).trim()); }
   recRemember(x,true); recSave();
+  if(recOnly){
+    if(!(x.ing||[]).length){ toast("Bitte mindestens eine Zutat eingeben ✏️"); return; }
+    DATA.dishes=DATA.dishes.filter(y=>y.id!==x.id);
+    recOnly=false; draftNew=false; editing=null; draft=null; save(); render();
+    toast("Rezept ins Rezeptbuch aufgenommen 📖"); return;
+  }
   draftNew=false; editing=null; draft=null; save(); render();
   toast("Gericht gespeichert – Einkaufsliste aktualisiert ✅");
 }
@@ -702,7 +708,8 @@ function renderRecipes(){
   const list=Object.values(recipes).sort((a,b)=>a.n.localeCompare(b.n,"de"));
   let html=`<div class="card" style="--c:var(--week)">
     <h2>📖 Rezepte (${list.length})</h2>
-    <p class="hint">Alle bekannten Gerichte, alphabetisch – automatisch gesammelt aus allem, was je eingegeben wurde. „＋ Einplanen“ legt das Gericht mit allen Zutaten neu an, Du musst nur noch das Datum wählen.</p>`;
+    <p class="hint">Alle bekannten Gerichte, alphabetisch – automatisch gesammelt aus allem, was je eingegeben wurde. „＋ Einplanen“ legt das Gericht mit allen Zutaten neu an, Du musst nur noch das Datum wählen.</p>
+    <div class="actions"><button class="ghost" onclick="newRecipe()">➕ Neues Rezept</button></div>`;
   if(!list.length) return html+`<div class="hint">Noch keine Rezepte – speichere ein Gericht mit Zutaten, dann erscheint es hier.</div></div>`;
   html+=`<div class="dishes">`+list.map(r=>`<div class="dish" style="--c:var(--week)">
       <h4>${esc(r.n)}</h4><div class="meta">Basis: ${r.base||4} Pers.</div>
@@ -714,6 +721,11 @@ function renderRecipes(){
         <button class="ghost mini" data-k="${att(recKey(r.n))}" onclick="delRecipe(this.dataset.k)" title="Aus dem Rezeptbuch entfernen">🗑</button>
       </div></div>`).join("")+`</div></div>`;
   return html;
+}
+function newRecipe(){
+  const id=uid("x");
+  DATA.dishes.push({id,ev:null,d:null,n:"",note:"",base:persons,ing:[]});
+  draftNew=true; recOnly=true; startEdit(id);
 }
 function planRecipe(k){
   const r=recipes[k]; if(!r) return;
