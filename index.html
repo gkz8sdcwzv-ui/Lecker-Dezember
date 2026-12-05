@@ -136,6 +136,21 @@ code{background:color-mix(in srgb,var(--ink) 8%,transparent);padding:1px 6px;bor
 .addrow input{flex:1;background:var(--page);color:var(--ink);border:1px solid var(--grid);border-radius:8px;padding:8px 10px;font-size:14px;min-width:0}
 section{display:none}
 section.on{display:block}
+.chip{cursor:pointer}
+@keyframes flashHi{0%,55%{box-shadow:0 0 0 3px var(--c,var(--week))}100%{box-shadow:0 0 0 0 transparent}}
+.flash{animation:flashHi 1.6s}
+.mdow{display:none;font-style:normal;color:var(--muted);font-weight:400}
+@media(max-width:640px){
+  .tiles{grid-template-columns:repeat(2,1fr)}
+  .cal{grid-template-columns:1fr;gap:8px}
+  .cal .dow{display:none}
+  .day.off{display:none}
+  .day:not(:has(.chip)){display:none}
+  .day{min-height:0}
+  .day .num{font-size:13.5px}
+  .mdow{display:inline}
+  .chip{font-size:13.5px;padding:6px 9px}
+}
 @media print{
   nav,.controls,.actions,.toast,.dish details,.tiles,.wknav,.mnav button,.ghost{display:none!important}
   body{background:#fff;color:#000}
@@ -349,10 +364,10 @@ function renderCal(){
     const dishes=DATA.dishes.filter(x=>x.d===ds);
     const hit=Object.values(DATA.events).find(E=>E.from&&ds>=E.from&&ds<=(E.to||E.from));
     html+=`<div class="day${inM?"":" off"}${hit?" special":""}" style="--sc:${hit?hit.color:"transparent"}">
-      <span class="num">${t.getDate()}.</span>`;
+      <span class="num">${t.getDate()}.<i class="mdow"> ${DOW[(t.getDay()+6)%7]}</i></span>`;
     dishes.forEach(x=>{
       const c=x.rest?"var(--rest)":(x.ev&&DATA.events[x.ev]?DATA.events[x.ev].color:"var(--week)");
-      html+=`<span class="chip${x.sugg?" sugg":""}${x.rest?" rest":""}" style="--c:${c}">${esc(x.n)}${x.sugg?'<span class="tag">Vorschlag</span>':""}${x.note&&!x.sugg?'<span class="tag">'+esc(x.note)+'</span>':""}</span>`;
+      html+=`<span class="chip${x.sugg?" sugg":""}${x.rest?" rest":""}" style="--c:${c}" onclick="gotoDish(\'${x.id}\')">${esc(x.n)}${x.sugg?'<span class="tag">Vorschlag</span>':""}${x.note&&!x.sugg?'<span class="tag">'+esc(x.note)+'</span>':""}</span>`;
     });
     html+="</div>";
   }
@@ -421,7 +436,7 @@ function renderShopping(u,color,title){
 function dishCard(x,color){
   const ing=x.ing||[];
   const lbl=x.d?`${dowOf(x.d)} ${fmtD(x.d)}${x.sugg?" (Vorschlag)":""}`:"ohne Datum";
-  return `<div class="dish" style="--c:${x.rest?"var(--rest)":color}">
+  return `<div class="dish" id="dc-${x.id}" style="--c:${x.rest?"var(--rest)":color}">
     <h4>${esc(x.n)}</h4><div class="meta">${lbl}${x.rest?" · Restaurant 🍴":""}</div>
     ${x.rest?"":`<div class="dper"><button onclick="dpAdj('${x.id}',-1)">−</button><b>${pFor(x)} Pers.</b><button onclick="dpAdj('${x.id}',1)">+</button>${x.p?`<button onclick="dpReset('${x.id}')" title="Zurück auf Standard">↺</button>`:""}</div>`}
     ${x.note?`<div class="note">💡 ${esc(x.note)}</div>`:""}
@@ -515,7 +530,7 @@ function renderWeeks(){
     html+=`<div class="dish" style="--c:var(--week)"><h4>${DOW[i]} ${fmtD(ds)}</h4>`;
     list.forEach(x=>{
       const c=x.rest?"var(--rest)":(x.ev&&DATA.events[x.ev]?DATA.events[x.ev].color:"var(--week)");
-      html+=`<div class="wdish" style="--c:${c}"><span>${esc(x.n)}${x.ev&&DATA.events[x.ev]?`<span class="tag">${esc(DATA.events[x.ev].label)}</span>`:""}${x.note?`<span class="tag">💡 ${esc(x.note)}</span>`:""}</span>${x.rest?"":`<b style="font-size:11px;color:var(--muted)">${pFor(x)} P.</b>`}<button onclick="startEdit('${x.id}')" title="Bearbeiten">✏️</button></div>`;
+      html+=`<div class="wdish" id="dc-${x.id}" style="--c:${c}"><span>${esc(x.n)}${x.ev&&DATA.events[x.ev]?`<span class="tag">${esc(DATA.events[x.ev].label)}</span>`:""}${x.note?`<span class="tag">💡 ${esc(x.note)}</span>`:""}</span>${x.rest?"":`<b style="font-size:11px;color:var(--muted)">${pFor(x)} P.</b>`}<button onclick="startEdit('${x.id}')" title="Bearbeiten">✏️</button></div>`;
     });
     html+=`<button class="ghost mini" onclick="addDish(null,'${ds}')">＋ Gericht</button></div>`;
   }
@@ -524,6 +539,14 @@ function renderWeeks(){
 }
 
 /* ============ AKTIONEN: GERICHTE ============ */
+function gotoDish(id){
+  const x=byId(id); if(!x) return;
+  if(x.ev&&DATA.events[x.ev]) tab=x.ev;
+  else { tab="weeks"; if(x.d) curWeek=mondayOf(x.d); }
+  save(); render();
+  const el=document.getElementById("dc-"+id);
+  if(el){ el.scrollIntoView({behavior:"smooth",block:"center"}); el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),1700); }
+}
 function evAuto(){
   if(!draft) return;
   const hit=Object.entries(DATA.events).find(([k,E])=>E.from&&draft.d&&draft.d>=E.from&&draft.d<=(E.to||E.from));
@@ -672,6 +695,35 @@ function recApply(){
   draft.ing=r.ing.map(q=>[...q]);
   render();
   toast("Bekanntes Gericht erkannt – Zutaten automatisch übernommen ✅");
+}
+
+/* ============ REITER: ALLE REZEPTE ============ */
+function renderRecipes(){
+  const list=Object.values(recipes).sort((a,b)=>a.n.localeCompare(b.n,"de"));
+  let html=`<div class="card" style="--c:var(--week)">
+    <h2>📖 Rezepte (${list.length})</h2>
+    <p class="hint">Alle bekannten Gerichte, alphabetisch – automatisch gesammelt aus allem, was je eingegeben wurde. „＋ Einplanen“ legt das Gericht mit allen Zutaten neu an, Du musst nur noch das Datum wählen.</p>`;
+  if(!list.length) return html+`<div class="hint">Noch keine Rezepte – speichere ein Gericht mit Zutaten, dann erscheint es hier.</div></div>`;
+  html+=`<div class="dishes">`+list.map(r=>`<div class="dish" style="--c:var(--week)">
+      <h4>${esc(r.n)}</h4><div class="meta">Basis: ${r.base||4} Pers.</div>
+      ${r.note?`<div class="note">💡 ${esc(r.note)}</div>`:""}
+      <details><summary>Zutaten (${r.ing.length})</summary>
+        <ul>${r.ing.map(([n,q,u])=>`<li>${fq(q,u)||"n. B."} ${esc(n)}</li>`).join("")}</ul></details>
+      <div class="actions" style="margin-top:8px">
+        <button class="ghost mini" data-k="${att(recKey(r.n))}" onclick="planRecipe(this.dataset.k)">＋ Einplanen</button>
+        <button class="ghost mini" data-k="${att(recKey(r.n))}" onclick="delRecipe(this.dataset.k)" title="Aus dem Rezeptbuch entfernen">🗑</button>
+      </div></div>`).join("")+`</div></div>`;
+  return html;
+}
+function planRecipe(k){
+  const r=recipes[k]; if(!r) return;
+  const id=uid("x");
+  DATA.dishes.push({id,ev:null,d:null,n:r.n,note:r.note||"",base:r.base||4,ing:r.ing.map(q=>[...q])});
+  draftNew=true; startEdit(id);
+}
+function delRecipe(k){
+  if(!confirm("Dieses Rezept aus dem Rezeptbuch entfernen?\n(Hinweis: Steht das Gericht noch im Plan, wird es beim nächsten Start wieder eingesammelt.)")) return;
+  delete recipes[k]; recSave(); render();
 }
 
 /* ============ LOKALE SICHERUNG als Datei ============ */
@@ -975,9 +1027,10 @@ function setTab(k){
   tab=k; save(); render();
 }
 function render(){
-  if(!["plan","weeks","sync"].includes(tab)&&!DATA.events[tab]) tab="plan";
+  if(!["plan","weeks","rec","sync"].includes(tab)&&!DATA.events[tab]) tab="plan";
   const tabs=[["plan","📅 Überblick"],["weeks","📆 Wochen"],
     ...Object.entries(DATA.events).map(([k,E])=>[k,esc(E.label.split(" (")[0])]),
+    ["rec","📖 Rezepte"],
     ["sync",sync.code?"☁️ Gemeinsam":"☁️ Teilen"]];
   document.getElementById("nav").innerHTML=
     tabs.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="setTab('${k}')">${l}</button>`).join("")+
@@ -985,6 +1038,7 @@ function render(){
   let body="";
   if(tab==="plan") body=renderPlan();
   else if(tab==="weeks") body=renderWeeks();
+  else if(tab==="rec") body=renderRecipes();
   else if(tab==="sync") body=syncCardHtml()+backupCardHtml();
   else body=renderEvent(tab);
   document.getElementById("main").innerHTML=`<section class="on">${body}</section>`;
