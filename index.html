@@ -3,25 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lecker Dezember 🍽️ – Planer</title>
+<title>Lecker Planer 🍽️</title>
 <style>
 :root{
   color-scheme: light dark;
   --surface:#fcfcfb; --page:#f9f9f7; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
   --grid:#e1e0d9; --axis:#c3c2b7; --ring:rgba(11,11,11,.10);
-  --urlaub:#2a78d6; --weihnachten:#eb6834; --silvester:#1baf7a; --rest:#898781;
+  --week:#7b61c9; --rest:#898781;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --surface:#1a1a19; --page:#0d0d0d; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
     --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
-    --urlaub:#3987e5; --weihnachten:#d95926; --silvester:#199e70;
+    --week:#8f77dd;
   }
 }
 :root[data-theme="dark"]{
   --surface:#1a1a19; --page:#0d0d0d; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
   --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
-  --urlaub:#3987e5; --weihnachten:#d95926; --silvester:#199e70;
+  --week:#8f77dd;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);
@@ -54,7 +54,6 @@ nav button.on{background:var(--ink);color:var(--page);border-color:var(--ink);fo
 .day{border:1px solid var(--grid);border-radius:10px;min-height:86px;padding:6px;background:var(--surface)}
 .day.off{opacity:.35;border-style:dashed;min-height:40px}
 .day .num{font-size:12px;color:var(--ink2);font-weight:600}
-.day .num .mo{color:var(--muted);font-weight:400}
 .day.special{border-color:var(--axis);box-shadow:inset 0 2px 0 var(--sc,transparent)}
 .chip{display:block;font-size:11.5px;line-height:1.25;margin-top:5px;padding:3px 6px;border-radius:6px;
   color:var(--ink);background:color-mix(in srgb,var(--c) 14%,transparent);
@@ -62,13 +61,19 @@ nav button.on{background:var(--ink);color:var(--page);border-color:var(--ink);fo
 .chip.sugg{border-left-style:dashed;opacity:.85}
 .chip.rest{--c:var(--rest);font-style:italic}
 .tag{font-size:10px;color:var(--muted);display:block}
-.alerts li{margin:6px 0}
-.alerts b{font-weight:600}
 h2{font-size:19px;margin:4px 0 10px}
+h2 .ghost.mini{vertical-align:3px;margin-left:6px}
 h3{font-size:15px;margin:18px 0 8px;color:var(--ink2)}
+.mnav{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.mnav h2{margin:0;flex:1;text-align:center}
+.wknav{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:4px;scrollbar-width:thin}
+.wknav button{flex:0 0 auto;border:1px solid var(--ring);background:var(--surface);color:var(--ink2);
+  border-radius:999px;padding:7px 14px;cursor:pointer;font-size:13px;white-space:nowrap}
+.wknav button.on{background:var(--ink);color:var(--page);border-color:var(--ink);font-weight:600}
 .dishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-bottom:8px}
 .dish{border:1px solid var(--grid);border-radius:12px;padding:12px 14px;background:var(--surface);
   border-top:3px solid var(--c)}
+.dish.editing{grid-column:1/-1}
 .dish h4{margin:0;font-size:15px}
 .dish .meta{font-size:12px;color:var(--muted);margin:2px 0 6px}
 .dish .note{font-size:12.5px;color:var(--ink2);background:color-mix(in srgb,var(--c) 10%,transparent);
@@ -77,6 +82,10 @@ h3{font-size:15px;margin:18px 0 8px;color:var(--ink2)}
 .dish summary{cursor:pointer;color:var(--ink2);font-size:12.5px;margin-top:4px}
 .dish ul{margin:6px 0 0;padding-left:18px;color:var(--ink2)}
 .dish li{margin:2px 0}
+.wdish{display:flex;align-items:center;gap:6px;font-size:12.5px;margin-top:6px;padding:4px 6px;
+  border-left:3px solid var(--c);border-radius:6px;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.wdish>span{flex:1;min-width:0}
+.wdish button{border:none;background:transparent;cursor:pointer;font-size:12px;padding:2px}
 .bar{height:8px;border-radius:99px;background:var(--grid);overflow:hidden;flex:1}
 .bar i{display:block;height:100%;background:var(--c);border-radius:99px;transition:width .25s}
 .progress{display:flex;align-items:center;gap:12px;margin:8px 0 14px;font-size:13px;color:var(--ink2)}
@@ -89,22 +98,34 @@ label.it:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
 label.it input{width:17px;height:17px;accent-color:var(--c);transform:translateY(2px)}
 label.it .q{color:var(--ink2);min-width:86px;display:inline-block;font-variant-numeric:tabular-nums}
 label.it.done{opacity:.45;text-decoration:line-through}
-label.it .src{font-size:11.5px;color:var(--muted);margin-left:auto;text-align:right}
+label.it .src{font-size:11.5px;color:var(--muted);margin-left:auto;text-align:right;white-space:pre-line;line-height:1.35}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--page);
-  padding:9px 18px;border-radius:99px;font-size:13.5px;opacity:0;transition:opacity .3s;pointer-events:none}
+  padding:9px 18px;border-radius:99px;font-size:13.5px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 .toast.show{opacity:1}
 .dper{display:inline-flex;gap:6px;align-items:center;margin:4px 0 2px;font-size:12.5px;color:var(--ink2)}
 .dper button{width:22px;height:22px;border-radius:7px;border:1px solid var(--ring);background:transparent;color:var(--ink);cursor:pointer;font-size:13px;line-height:1}
 .dper b{font-variant-numeric:tabular-nums}
 .ghost.mini{padding:4px 10px;font-size:12.5px;margin-top:8px}
-.edit{border-top:1px dashed var(--grid);margin-top:10px;padding-top:8px}
-.erow{display:grid;grid-template-columns:minmax(0,1.4fr) 58px 66px minmax(0,1fr) 28px;gap:5px;margin:4px 0}
-.erow input,.erow select{background:var(--page);color:var(--ink);border:1px solid var(--grid);border-radius:8px;padding:5px 7px;font-size:12.5px;min-width:0}
-.erow button{border:1px solid var(--ring);background:transparent;color:var(--muted);border-radius:8px;cursor:pointer}
+.edit{border-top:1px dashed var(--grid);margin-top:10px;padding-top:10px}
+.efields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;margin:2px 0 10px}
+.efields input{background:var(--page);color:var(--ink);border:1px solid var(--grid);border-radius:8px;padding:7px 9px;font-size:13.5px;min-width:0}
+.ck{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2)}
+.ck input[type=checkbox]{width:16px;height:16px}
+.hint{font-size:12px;color:var(--muted);margin:4px 0 8px}
+.swatches{display:flex;gap:8px;margin:4px 0 12px}
+.sw{width:28px;height:28px;border-radius:9px;border:2px solid transparent;cursor:pointer}
+.sw.on{border-color:var(--ink)}
+.erow{display:grid;grid-template-columns:76px 86px 1fr 30px;gap:5px;margin:8px 0;padding-bottom:9px;border-bottom:1px dashed var(--grid)}
+.erow input,.erow select{background:var(--page);color:var(--ink);border:1px solid var(--grid);border-radius:8px;padding:6px 8px;font-size:13px;min-width:0}
+.erow .name{grid-area:1/1/2/4;font-size:14px}
+.erow .del{grid-area:1/4/2/5;border:1px solid var(--ring);background:transparent;color:var(--muted);border-radius:8px;cursor:pointer}
+.erow .qty{grid-area:2/1}
+.erow .unit{grid-area:2/2}
+.erow select{grid-area:2/3/3/5}
 section{display:none}
 section.on{display:block}
 @media print{
-  nav,.controls,.actions,.toast,.dish details,.tiles{display:none!important}
+  nav,.controls,.actions,.toast,.dish details,.tiles,.wknav,.mnav button,.ghost{display:none!important}
   body{background:#fff;color:#000}
   .card,.dish{border-color:#ccc;break-inside:avoid}
   section{display:none!important} section.on{display:block!important}
@@ -114,7 +135,7 @@ section.on{display:block}
 <body>
 <div class="wrap">
 <header>
-  <h1>Lecker Dezember 🍽️<small>Essensplan &amp; Einkauf · Dezember 2026 · Stand: Erinnerungen-Liste</small></h1>
+  <h1>Lecker Planer 🍽️<small>Essensplan &amp; Einkauf · Wochen &amp; Ereignisse · Start: Dezember 2026</small></h1>
   <div class="controls">
     <div class="pers" title="Standard-Personenzahl – einzelne Gerichte lassen sich am Gericht selbst anpassen">
       <button id="pm">−</button><b><span id="pv">4</span> Pers.</b><button id="pp">+</button>
@@ -131,20 +152,20 @@ section.on{display:block}
 <div class="toast" id="toast"></div>
 
 <script>
-/* ============ DATEN (Basis: 4 Personen) ============ */
-/* Kategorien */
+/* ============ SEED-DATEN (Basis: 4 Personen) – nur für den allerersten Start ============ */
 const CATS = ["Fleisch & Wurst","Fisch","Obst & Gemüse","Kühlregal & Molkerei","Brot & Backwaren","Vorrat & Konserven","Wein & Spirituosen","Gewürze & Basics (Vorrat prüfen)"];
 const F="Fleisch & Wurst", FI="Fisch", G="Obst & Gemüse", K="Kühlregal & Molkerei",
       B="Brot & Backwaren", V="Vorrat & Konserven", W="Wein & Spirituosen", X="Gewürze & Basics (Vorrat prüfen)";
+const COLORS=["#2a78d6","#eb6834","#1baf7a","#b0569b","#c7922f","#d6504f","#4a9bd1","#7b61c9"];
 
-const EVENTS = {
-  urlaub:      {label:"🎿 Urlaub (12.–18.12.)", color:"var(--urlaub)"},
-  weihnachten: {label:"🎄 Weihnachten (24.–26.12.)", color:"var(--weihnachten)"},
-  silvester:   {label:"🎆 Silvester & zwischen den Jahren", color:"var(--silvester)"}
+const SEED_EVENTS={
+  urlaub:      {label:"🎿 Urlaub (12.–18.12.)", color:"#2a78d6", from:"2026-12-12", to:"2026-12-18"},
+  weihnachten: {label:"🎄 Weihnachten (24.–26.12.)", color:"#eb6834", from:"2026-12-24", to:"2026-12-26"},
+  silvester:   {label:"🎆 Silvester & zwischen den Jahren", color:"#1baf7a", from:"2026-12-28", to:"2027-01-01"}
 };
 
 /* ing: [Name, Menge(0 = nach Bedarf), Einheit, Kategorie] */
-const DISHES = [
+const SEED = [
  {d:"2026-12-12",ev:"urlaub",n:"Spaghetti Bolognese 🍝",ing:[
    ["Rinderhack",500,"g",F],["Spaghetti",500,"g",V],["Zwiebeln",2,"St.",G],["Knoblauch",3,"Zehen",G],
    ["Karotten",2,"St.",G],["Staudensellerie",2,"Stangen",G],["Passierte Tomaten",700,"ml",V],
@@ -223,26 +244,51 @@ const DISHES = [
    ["Breite Eiernudeln",500,"g",V],["Schalotten",2,"St.",G],["Butter",0,"",X]]}
 ];
 
-const ALERTS = [
- ["23.12.","<b>Metzger:</b> Rehrücken 🦌 und Hirschkeule 🦌 abholen – beides ist vorbestellt!"],
- ["25.12. abends","<b>Black Cod (TK)</b> zum Auftauen in den Kühlschrank legen."],
- ["vorab","<b>Ochsenbäckchen</b> (1,2 kg) beim Metzger vorbestellen – nicht immer vorrätig."],
- ["vorab","<b>Blutwurststrudel:</b> Rezept von Andreas Reeb besorgen."],
- ["30.12.","<b>Raclettekäse & Fondue-/Raclette-Fleisch</b> frisch kaufen (nicht zu früh)."],
- ["Hinweis","Gerichte mit gestricheltem Rand sind <b>Terminvorschläge</b> (28.12.–01.01.) – in der Liste stehen sie ohne Datum."]
-];
 
 /* ============ STATE ============ */
 const LS="ld26-";
-let persons = +(localStorage.getItem(LS+"p")||4);
-let checked = JSON.parse(localStorage.getItem(LS+"c")||"{}");
-let tab = localStorage.getItem(LS+"t")||"plan";
-let dp = JSON.parse(localStorage.getItem(LS+"dp")||"{}");      /* Personen je Gericht */
-let edits = JSON.parse(localStorage.getItem(LS+"e")||"{}");     /* bearbeitete Zutaten je Gericht */
-let editing=null, draft=null;
-const pFor = i => dp[i]||persons;
-const fFor = i => pFor(i)/4;
-const ingFor = i => edits[i]||DISHES[i].ing;
+let persons, checked, tab, curWeek, calMonth, DATA;
+let editing=null, draft=null, draftNew=false, evDraft=null;
+
+/* ============ HELFER ============ */
+const DOW=["Mo","Di","Mi","Do","Fr","Sa","So"];
+const MONN=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const iso=t=>`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
+function mondayOf(ds){const t=new Date(ds+"T12:00");t.setDate(t.getDate()-(t.getDay()+6)%7);return iso(t);}
+function addDays(ds,n){const t=new Date(ds+"T12:00");t.setDate(t.getDate()+n);return iso(t);}
+function kw(ds){const t=new Date(ds+"T12:00");t.setDate(t.getDate()+3-((t.getDay()+6)%7));const w1=new Date(t.getFullYear(),0,4);return 1+Math.round(((t-w1)/864e5-3+((w1.getDay()+6)%7))/7);}
+const fmtD=ds=>{const p=ds.split("-");return +p[2]+"."+ +p[1]+".";};
+const dowOf=ds=>DOW[(new Date(ds+"T12:00").getDay()+6)%7];
+const rangeLbl=mon=>fmtD(mon)+"–"+fmtD(addDays(mon,6))+addDays(mon,6).slice(0,4);
+const esc=s=>(""+(s??"")).replace(/</g,"&lt;");
+const att=s=>(""+(s??"")).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+const byId=id=>DATA.dishes.find(x=>x.id===id);
+const pFor=x=>x.p||persons;
+const fFor=x=>pFor(x)/(x.base||4);
+function unitOf(x){ return x.ev&&DATA.events[x.ev] ? x.ev : (x.d ? "w"+mondayOf(x.d) : null); }
+function unitTitle(u){ return DATA.events[u] ? DATA.events[u].label.replace(/^[^ ]+ /,"") : "Woche "+rangeLbl(u.slice(1)); }
+function allUnits(){ const s=new Set(Object.keys(DATA.events)); DATA.dishes.forEach(x=>{const u=unitOf(x); if(u)s.add(u);}); return [...s]; }
+
+function load(){
+  persons=+(localStorage.getItem(LS+"p")||4);
+  checked=JSON.parse(localStorage.getItem(LS+"c")||"{}");
+  tab=localStorage.getItem(LS+"t")||"plan";
+  curWeek=mondayOf(localStorage.getItem(LS+"w")||"2026-12-07");
+  calMonth=localStorage.getItem(LS+"m")||"2026-12";
+  const v2=localStorage.getItem(LS+"v2");
+  if(v2){ DATA=JSON.parse(v2); return; }
+  /* Erststart: Seed übernehmen, inkl. Migration alter Anpassungen (Zutaten-Edits & Personenzahlen) */
+  const dp=JSON.parse(localStorage.getItem(LS+"dp")||"{}");
+  const edits=JSON.parse(localStorage.getItem(LS+"e")||"{}");
+  let seq=0;
+  DATA={seq:0,events:JSON.parse(JSON.stringify(SEED_EVENTS)),
+    dishes:SEED.map((x,i)=>{
+      const o={id:"d"+(++seq),ev:x.ev,d:x.d||null,n:x.n,note:x.note||"",base:4,ing:(edits[i]||x.ing||[]).map(r=>[...r])};
+      if(x.rest)o.rest=true; if(x.sugg)o.sugg=true; if(dp[i])o.p=dp[i];
+      return o;
+    })};
+  DATA.seq=seq;
+}
 
 function fq(q,u,fac=1){
   if(!q) return "";
@@ -255,18 +301,18 @@ function fq(q,u,fac=1){
   if(v===0.25) s="\u00bc"; else if(v===0.5) s="\u00bd"; else if(v===0.75) s="\u00be";
   else if(v%1===0.5&&v<10) s=Math.floor(v)+"\u00bd";
   else s=(""+v).replace(".",",");
-  return s+(u?" "+u:"");
+  return s+(u?" "+u:"");
 }
 
-/* Einkaufsliste je Event aggregieren */
-function shopping(ev){
+/* Einkaufsliste je Einheit (Ereignis oder Woche) aggregieren */
+function shopping(u){
   const map={};
-  DISHES.forEach((dish,i)=>{
-    if(dish.ev!==ev||dish.rest) return;
-    ingFor(i).forEach(([n,q,u,c])=>{
-      const k=n+"|"+u+"|"+c;
-      if(!map[k]) map[k]={n,q:0,u,c,src:[]};
-      map[k].q+=q*fFor(i); map[k].src.push(dish.n.replace(/\s*[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}‍]+/gu,"").trim());
+  DATA.dishes.forEach(x=>{
+    if(unitOf(x)!==u||x.rest) return;
+    (x.ing||[]).forEach(([n,q,un,c])=>{
+      const k=n+"|"+un+"|"+c;
+      if(!map[k]) map[k]={n,q:0,u:un,c,src:[]};
+      map[k].q+=q*fFor(x); map[k].src.push(x.n.replace(/\s*[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}‍]+/gu,"").trim()+(x.d?" · "+fmtD(x.d):""));
     });
   });
   const byCat={};
@@ -275,35 +321,38 @@ function shopping(ev){
   return byCat;
 }
 
-/* ============ RENDER ============ */
-const DOW=["Mo","Di","Mi","Do","Fr","Sa","So"];
-function esc(s){return s.replace(/</g,"&lt;")}
-
+/* ============ RENDER: ÜBERBLICK ============ */
 function renderCal(){
-  let html='<div class="cal">'+DOW.map(d=>`<div class="dow">${d}</div>`).join("");
-  const start=new Date(2026,11,7), end=new Date(2027,0,3);
+  const [y,m]=calMonth.split("-").map(Number);
+  const first=new Date(y,m-1,1,12), last=new Date(y,m,0,12);
+  const start=new Date(first); start.setDate(1-((first.getDay()+6)%7));
+  const end=new Date(last); end.setDate(last.getDate()+6-((last.getDay()+6)%7));
+  let html=`<div class="mnav"><button class="ghost" onclick="calShift(-1)">◀</button><h2>${MONN[m-1]} ${y}</h2><button class="ghost" onclick="calShift(1)">▶</button></div>`;
+  html+='<div class="cal">'+DOW.map(d=>`<div class="dow">${d}</div>`).join("");
   for(let t=new Date(start); t<=end; t.setDate(t.getDate()+1)){
-    const iso=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
-    const active = iso>="2026-12-12";
-    const dishes=DISHES.filter(x=>x.d===iso);
-    const special=["2026-12-24","2026-12-25","2026-12-26","2026-12-31","2027-01-01"].includes(iso);
-    const evc=dishes[0]?EVENTS[dishes[0].ev]?.color:"transparent";
-    html+=`<div class="day${active?"":" off"}${special?" special":""}" style="--sc:${special?evc:"transparent"}">
-      <span class="num">${t.getDate()}. <span class="mo">${t.getMonth()===11?"Dez":"Jan"}</span></span>`;
+    const ds=iso(t), inM=t.getMonth()===m-1;
+    const dishes=DATA.dishes.filter(x=>x.d===ds);
+    const hit=Object.values(DATA.events).find(E=>E.from&&ds>=E.from&&ds<=(E.to||E.from));
+    html+=`<div class="day${inM?"":" off"}${hit?" special":""}" style="--sc:${hit?hit.color:"transparent"}">
+      <span class="num">${t.getDate()}.</span>`;
     dishes.forEach(x=>{
-      const c=x.rest?"var(--rest)":EVENTS[x.ev].color;
+      const c=x.rest?"var(--rest)":(x.ev&&DATA.events[x.ev]?DATA.events[x.ev].color:"var(--week)");
       html+=`<span class="chip${x.sugg?" sugg":""}${x.rest?" rest":""}" style="--c:${c}">${esc(x.n)}${x.sugg?'<span class="tag">Vorschlag</span>':""}${x.note&&!x.sugg?'<span class="tag">'+esc(x.note)+'</span>':""}</span>`;
     });
     html+="</div>";
   }
   return html+"</div>";
 }
+function calShift(n){
+  let [y,m]=calMonth.split("-").map(Number); m+=n;
+  while(m<1){m+=12;y--;} while(m>12){m-=12;y++;}
+  calMonth=`${y}-${String(m).padStart(2,"0")}`; save(); render();
+}
 
 function renderPlan(){
-  const nItems=Object.values(EVENTS).map((_,i)=>0);
-  let total=0; for(const ev in EVENTS){ const s=shopping(ev); for(const c in s) total+=s[c].length; }
-  const nDishes=DISHES.filter(x=>!x.rest).length, nRest=DISHES.filter(x=>x.rest).length;
-  const done=Object.keys(checked).filter(k=>checked[k]).length;
+  let total=0; allUnits().forEach(u=>{const s=shopping(u); for(const c in s) total+=s[c].length;});
+  const nDishes=DATA.dishes.filter(x=>!x.rest).length, nRest=DATA.dishes.filter(x=>x.rest).length;
+  const done=Object.values(checked).filter(Boolean).length;
   return `
   <div class="tiles">
     <div class="tile"><div class="v">${nDishes}</div><div class="l">Gerichte zu kochen</div></div>
@@ -312,130 +361,229 @@ function renderPlan(){
     <div class="tile"><div class="v">${done}</div><div class="l">davon schon abgehakt ✅</div></div>
   </div>
   <div class="card">
-    <h2>📅 Dezember-Plan</h2>
     <div class="legend">
-      <span><i style="background:var(--urlaub)"></i>Urlaub</span>
-      <span><i style="background:var(--weihnachten)"></i>Weihnachten</span>
-      <span><i style="background:var(--silvester)"></i>Silvester &amp; zwischen den Jahren</span>
+      ${Object.values(DATA.events).map(E=>`<span><i style="background:${E.color}"></i>${esc(E.label.replace(/^[^ ]+ /,""))}</span>`).join("")}
+      <span><i style="background:var(--week)"></i>Wochenplanung</span>
       <span><i style="background:var(--rest)"></i>Restaurant</span>
     </div>
     ${renderCal()}
-  </div>
-  <div class="card alerts">
-    <h2>⏰ Nicht vergessen</h2>
-    <ul>${ALERTS.map(([d,t])=>`<li><b>${d}</b> – ${t}</li>`).join("")}</ul>
   </div>`;
 }
 
-function renderEvent(ev){
-  const E=EVENTS[ev], list=shopping(ev);
-  const dishes=DISHES.map((x,i)=>[x,i]).filter(([x])=>x.ev===ev);
+/* ============ RENDER: EINKAUFSLISTE ============ */
+function renderShopping(u,color,title){
+  const list=shopping(u);
   let items=0, done=0;
-  for(const c in list) list[c].forEach(it=>{ items++; if(checked[ev+"::"+it.n+"|"+it.u]) done++; });
+  for(const c in list) list[c].forEach(it=>{ items++; if(checked[u+"::"+it.n+"|"+it.u]) done++; });
   const pct=items?Math.round(done/items*100):0;
-
-  let html=`<div class="card" style="--c:${E.color}">
-    <h2>${E.label}</h2>
-    <div class="dishes">`+
-    dishes.map(([x,i])=>{
-      const dt=new Date(x.d);
-      const lbl=`${DOW[(dt.getDay()+6)%7]} ${dt.getDate()}.${dt.getMonth()+1}.${x.sugg?" (Vorschlag)":""}`;
-      const ing=ingFor(i);
-      return `<div class="dish" style="--c:${x.rest?"var(--rest)":E.color}">
-        <h4>${esc(x.n)}</h4><div class="meta">${lbl}${x.rest?" · Restaurant 🍴":""}</div>
-        ${x.rest?"":`<div class="dper"><button onclick="dpAdj(${i},-1)">−</button><b>${pFor(i)} Pers.</b><button onclick="dpAdj(${i},1)">+</button>${dp[i]?`<button onclick="dpReset(${i})" title="Zurück auf Standard">↺</button>`:""}</div>`}
-        ${x.note?`<div class="note">💡 ${esc(x.note)}</div>`:""}
-        ${x.rest?"":editing===i?editForm(i):`<details><summary>Zutaten (${ing.length}) für <b>${pFor(i)}</b> Pers.</summary>
-          <ul>${ing.map(([n,q,u])=>`<li>${fq(q,u,fFor(i))||"n. B."} ${esc(n)}</li>`).join("")}</ul>
-          <button class="ghost mini" onclick="startEdit(${i})">✏️ Zutaten bearbeiten</button></details>`}
-      </div>`;
-    }).join("")+`</div></div>
-
-  <div class="card" style="--c:${E.color}">
-    <h2>🛒 Einkaufsliste – ${E.label.replace(/^[^ ]+ /,"")}</h2>
-    <div class="progress"><div class="bar" style="--c:${E.color}"><i style="width:${pct}%"></i></div><span>${done}/${items} erledigt</span></div>
+  let html=`<div class="card" style="--c:${color}">
+    <h2>🛒 Einkaufsliste – ${esc(title)}</h2>`;
+  if(!items) return html+`<div class="hint">Noch keine Zutaten – leg Gerichte mit Zutaten an, dann entsteht die Liste hier automatisch.</div></div>`;
+  html+=`<div class="progress"><div class="bar" style="--c:${color}"><i style="width:${pct}%"></i></div><span>${done}/${items} erledigt</span></div>
     <div class="actions">
-      <button class="ghost" onclick="copyReminders('${ev}')">✅ Für Erinnerungen kopieren</button>
-      <button class="ghost" onclick="copyList('${ev}')">📋 Liste kopieren</button>
+      <button class="ghost" onclick="copyReminders('${u}')">✅ Für Erinnerungen kopieren</button>
+      <button class="ghost" onclick="copyList('${u}')">📋 Liste kopieren</button>
       <button class="ghost" onclick="window.print()">🖨️ Drucken</button>
-      <button class="ghost" onclick="resetList('${ev}')">↺ Häkchen zurücksetzen</button>
+      <button class="ghost" onclick="resetList('${u}')">↺ Häkchen zurücksetzen</button>
     </div>`;
   CATS.forEach(c=>{
     if(!list[c]) return;
     html+=`<div class="cat"><h5>${c}</h5>`+
       list[c].map(it=>{
-        const key=ev+"::"+it.n+"|"+it.u, ck=!!checked[key];
+        const key=u+"::"+it.n+"|"+it.u, ck=!!checked[key];
         const srcs=[...new Set(it.src)];
-        return `<label class="it${ck?" done":""}" style="--c:${E.color}">
+        return `<label class="it${ck?" done":""}" style="--c:${color}">
           <input type="checkbox" ${ck?"checked":""} onchange="toggle('${key.replace(/'/g,"\\'")}')">
           <span class="q">${fq(it.q,it.u)||"n. B."}</span><span>${esc(it.n)}</span>
-          <span class="src">${srcs.length>1?srcs.length+"× Gerichte":esc(srcs[0]||"")}</span>
+          <span class="src">${esc(srcs.join("\n"))}</span>
         </label>`;
       }).join("")+"</div>";
   });
   return html+"</div>";
 }
 
-function copyList(ev){
-  const E=EVENTS[ev], list=shopping(ev);
-  let out=`🛒 Einkauf ${E.label} (Mengen je Gericht angepasst)\n`;
-  CATS.forEach(c=>{
-    if(!list[c]) return;
-    out+=`\n${c.toUpperCase()}\n`;
-    list[c].forEach(it=>{ out+=`${checked[ev+"::"+it.n+"|"+it.u]?"☑":"☐"} ${fq(it.q,it.u)||"n. B."} ${it.n}\n`; });
-  });
-  navigator.clipboard.writeText(out).then(()=>toast("Liste kopiert – z. B. in Erinnerungen/Notizen einfügen 📋"),
-    ()=>toast("Kopieren nicht möglich"));
+/* ============ RENDER: GERICHT ============ */
+function dishCard(x,color){
+  if(editing===x.id) return `<div class="dish editing" style="--c:${color}">${editForm(x)}</div>`;
+  const ing=x.ing||[];
+  const lbl=x.d?`${dowOf(x.d)} ${fmtD(x.d)}${x.sugg?" (Vorschlag)":""}`:"ohne Datum";
+  return `<div class="dish" style="--c:${x.rest?"var(--rest)":color}">
+    <h4>${esc(x.n)}</h4><div class="meta">${lbl}${x.rest?" · Restaurant 🍴":""}</div>
+    ${x.rest?"":`<div class="dper"><button onclick="dpAdj('${x.id}',-1)">−</button><b>${pFor(x)} Pers.</b><button onclick="dpAdj('${x.id}',1)">+</button>${x.p?`<button onclick="dpReset('${x.id}')" title="Zurück auf Standard">↺</button>`:""}</div>`}
+    ${x.note?`<div class="note">💡 ${esc(x.note)}</div>`:""}
+    ${x.rest?"":`<details><summary>Zutaten (${ing.length}) für <b>${pFor(x)}</b> Pers.</summary>
+      <ul>${ing.map(([n,q,u])=>`<li>${fq(q,u,fFor(x))||"n. B."} ${esc(n)}</li>`).join("")}</ul></details>`}
+    <button class="ghost mini" onclick="startEdit('${x.id}')">✏️ Bearbeiten</button>
+  </div>`;
 }
-function resetList(ev){
-  for(const k in checked) if(k.startsWith(ev+"::")) delete checked[k];
-  save(); render();
-}
-function toggle(k){ checked[k]=!checked[k]; save(); render(); }
-function save(){ localStorage.setItem(LS+"c",JSON.stringify(checked)); localStorage.setItem(LS+"p",persons); localStorage.setItem(LS+"t",tab); localStorage.setItem(LS+"dp",JSON.stringify(dp)); localStorage.setItem(LS+"e",JSON.stringify(edits)); }
-function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2500); }
 
-/* ===== Zutaten bearbeiten ===== */
-function att(s){ return (""+s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
-function startEdit(i){ editing=i; draft=ingFor(i).map(r=>[...r]); render(); }
-function cancelEdit(){ editing=null; draft=null; render(); }
-function saveEdit(i){
-  edits[i]=draft.filter(r=>(""+r[0]).trim());
-  editing=null; draft=null; save(); render();
-  toast("Zutaten gespeichert – Einkaufsliste aktualisiert ✏️");
-}
-function resetEdit(i){
-  delete edits[i]; editing=null; draft=null; save(); render();
-  toast("Original-Zutaten wiederhergestellt ↺");
-}
-function editForm(i){
-  return `<div class="edit">`+
-    draft.map((r,j)=>`<div class="erow">
-      <input value="${att(r[0])}" placeholder="Zutat" oninput="draft[${j}][0]=this.value">
-      <input type="number" step="0.25" min="0" value="${r[1]||""}" placeholder="0" oninput="draft[${j}][1]=+this.value||0">
-      <input value="${att(r[2])}" placeholder="Einheit" oninput="draft[${j}][2]=this.value">
-      <select oninput="draft[${j}][3]=this.value">${CATS.map(c=>`<option${c===r[3]?" selected":""}>${c}</option>`).join("")}</select>
-      <button onclick="draft.splice(${j},1);render()" title="Zutat entfernen">✕</button>
-    </div>`).join("")+
-    `<div class="actions" style="margin-top:8px">
-      <button class="ghost mini" onclick="draft.push(['',0,'',CATS[2]]);render()">+ Zutat</button>
-      <button class="ghost mini" onclick="saveEdit(${i})">💾 Speichern</button>
-      ${edits[i]?`<button class="ghost mini" onclick="resetEdit(${i})">↺ Original</button>`:""}
+function editForm(x){
+  const d=draft;
+  return `<div class="edit">
+    <div class="efields">
+      <input value="${att(d.n)}" placeholder="Name des Gerichts" oninput="draft.n=this.value">
+      <input type="date" value="${d.d}" oninput="draft.d=this.value">
+      <input value="${att(d.note)}" placeholder="Notiz (optional)" oninput="draft.note=this.value">
+      <label class="ck"><input type="checkbox" ${d.rest?"checked":""} onchange="draft.rest=this.checked;render()"> Restaurant 🍴</label>
+    </div>
+    ${d.rest?"":`<div class="hint">Mengen gelten für ${x.base||4} Personen (Basis) – skaliert wird über die Pers.-Knöpfe am Gericht.</div>`+
+      d.ing.map((r,j)=>`<div class="erow">
+        <input class="name" value="${att(r[0])}" placeholder="Zutat" oninput="draft.ing[${j}][0]=this.value">
+        <button class="del" onclick="draft.ing.splice(${j},1);render()" title="Zutat entfernen">✕</button>
+        <input class="qty" type="number" step="0.25" min="0" value="${r[1]||""}" placeholder="Menge" oninput="draft.ing[${j}][1]=+this.value||0">
+        <input class="unit" value="${att(r[2])}" placeholder="Einheit" oninput="draft.ing[${j}][2]=this.value">
+        <select oninput="draft.ing[${j}][3]=this.value">${CATS.map(c=>`<option${c===r[3]?" selected":""}>${c}</option>`).join("")}</select>
+      </div>`).join("")+
+      `<button class="ghost mini" onclick="draft.ing.push(['',0,'',CATS[2]]);render()">＋ Zutat</button>`}
+    <div class="actions" style="margin-top:10px">
+      <button class="ghost mini" onclick="saveEdit('${x.id}')">💾 Speichern</button>
+      <button class="ghost mini" onclick="delDish('${x.id}')">🗑 Löschen</button>
       <button class="ghost mini" onclick="cancelEdit()">Abbrechen</button>
     </div></div>`;
 }
 
-/* ===== Personen je Gericht ===== */
-function dpAdj(i,d){ dp[i]=Math.min(16,Math.max(1,pFor(i)+d)); save(); render(); }
-function dpReset(i){ delete dp[i]; save(); render(); }
+/* ============ RENDER: EREIGNIS ============ */
+function renderEvent(ev){
+  const E=DATA.events[ev];
+  const dishes=DATA.dishes.filter(x=>x.ev===ev).sort((a,b)=>((a.d||"9999")<(b.d||"9999")?-1:1));
+  let html=(evDraft&&evDraft.id===ev)?eventForm():"";
+  html+=`<div class="card" style="--c:${E.color}">
+    <h2>${esc(E.label)} <button class="ghost mini" onclick="editEvent('${ev}')" title="Ereignis bearbeiten">✏️</button></h2>
+    ${E.from?`<div class="hint">${fmtD(E.from)} – ${fmtD(E.to||E.from)}</div>`:""}
+    <div class="dishes">${dishes.map(x=>dishCard(x,E.color)).join("")}</div>
+    <button class="ghost mini" onclick="addDish('${ev}')">＋ Gericht hinzufügen</button>
+  </div>`;
+  return html+renderShopping(ev,E.color,E.label.replace(/^[^ ]+ /,""));
+}
 
-/* ===== Export für die Erinnerungen-App ===== */
-function copyReminders(ev){
-  const list=shopping(ev); let out="", n=0;
+function eventForm(){
+  const d=evDraft;
+  return `<div class="card">
+    <h2>${d.id?"✏️ Ereignis bearbeiten":"➕ Neues Ereignis"}</h2>
+    <div class="efields">
+      <input value="${att(d.label)}" placeholder="Name, z. B. 🐣 Ostern oder 🏖️ Urlaub" oninput="evDraft.label=this.value">
+      <label class="ck">Von <input type="date" value="${d.from}" oninput="evDraft.from=this.value"></label>
+      <label class="ck">Bis <input type="date" value="${d.to}" oninput="evDraft.to=this.value"></label>
+    </div>
+    <div class="swatches">${COLORS.map(c=>`<button class="sw${d.color===c?" on":""}" style="background:${c}" onclick="evDraft.color='${c}';render()" title="Farbe wählen"></button>`).join("")}</div>
+    <div class="actions">
+      <button class="ghost mini" onclick="saveEvent()">💾 Speichern</button>
+      ${d.id?`<button class="ghost mini" onclick="delEvent('${d.id}')">🗑 Ereignis löschen</button>`:""}
+      <button class="ghost mini" onclick="cancelEvent()">Abbrechen</button>
+    </div></div>`;
+}
+
+/* ============ RENDER: WOCHEN ============ */
+function weekList(){
+  const dates=DATA.dishes.filter(x=>x.d).map(x=>x.d);
+  let min=dates.length?mondayOf(dates.reduce((a,b)=>a<b?a:b)):curWeek;
+  let max=dates.length?mondayOf(dates.reduce((a,b)=>a>b?a:b)):curWeek;
+  if(curWeek<min)min=curWeek; if(curWeek>max)max=curWeek;
+  max=addDays(max,28);
+  const out=[]; for(let w=min;w<=max;w=addDays(w,7)) out.push(w);
+  return out;
+}
+function shiftWeek(n){ curWeek=addDays(curWeek,7*n); save(); render(); }
+
+function renderWeeks(){
+  let html=`<div class="wknav">`+weekList().map(w=>
+    `<button class="${w===curWeek?"on":""}" onclick="curWeek='${w}';save();render()">KW ${kw(w)} · ${fmtD(w)}</button>`).join("")+`</div>`;
+  html+=`<div class="card" style="--c:var(--week)">
+    <div class="mnav"><button class="ghost" onclick="shiftWeek(-1)">◀</button><h2>📆 KW ${kw(curWeek)} · ${rangeLbl(curWeek)}</h2><button class="ghost" onclick="shiftWeek(1)">▶</button></div>
+    <div class="dishes">`;
+  for(let i=0;i<7;i++){
+    const ds=addDays(curWeek,i);
+    const list=DATA.dishes.filter(x=>x.d===ds);
+    const hasEd=list.some(x=>x.id===editing);
+    html+=`<div class="dish${hasEd?" editing":""}" style="--c:var(--week)"><h4>${DOW[i]} ${fmtD(ds)}</h4>`;
+    list.forEach(x=>{
+      if(editing===x.id){ html+=editForm(x); return; }
+      const c=x.rest?"var(--rest)":(x.ev&&DATA.events[x.ev]?DATA.events[x.ev].color:"var(--week)");
+      html+=`<div class="wdish" style="--c:${c}"><span>${esc(x.n)}${x.ev&&DATA.events[x.ev]?`<span class="tag">${esc(DATA.events[x.ev].label)}</span>`:""}${x.note?`<span class="tag">💡 ${esc(x.note)}</span>`:""}</span>${x.rest?"":`<b style="font-size:11px;color:var(--muted)">${pFor(x)} P.</b>`}<button onclick="startEdit('${x.id}')" title="Bearbeiten">✏️</button></div>`;
+    });
+    html+=`<button class="ghost mini" onclick="addDish(null,'${ds}')">＋ Gericht</button></div>`;
+  }
+  html+=`</div><div class="hint">Gerichte eines Ereignisses (eigene Farbe) zählen zur Einkaufsliste des Ereignisses – alle anderen zur Wochenliste unten.</div></div>`;
+  return html+renderShopping("w"+curWeek,"var(--week)","Woche "+rangeLbl(curWeek));
+}
+
+/* ============ AKTIONEN: GERICHTE ============ */
+function startEdit(id){
+  const x=byId(id); editing=id;
+  draft={n:x.n,d:x.d||"",note:x.note||"",rest:!!x.rest,ing:(x.ing||[]).map(r=>[...r])};
+  render();
+}
+function cancelEdit(){
+  if(draftNew) DATA.dishes=DATA.dishes.filter(x=>x.id!==editing);
+  draftNew=false; editing=null; draft=null; render();
+}
+function saveEdit(id){
+  if(!draft.n.trim()){ toast("Bitte einen Namen für das Gericht eingeben ✏️"); return; }
+  const x=byId(id);
+  x.n=draft.n.trim(); x.d=draft.d||null; x.note=draft.note.trim();
+  if(draft.rest){ x.rest=true; x.ing=[]; } else { delete x.rest; x.ing=draft.ing.filter(r=>(""+r[0]).trim()); }
+  draftNew=false; editing=null; draft=null; save(); render();
+  toast("Gericht gespeichert – Einkaufsliste aktualisiert ✅");
+}
+function delDish(id){
+  if(!confirm("Gericht wirklich löschen?")) return;
+  DATA.dishes=DATA.dishes.filter(x=>x.id!==id);
+  draftNew=false; editing=null; draft=null; save(); render();
+}
+function addDish(ev,d){
+  const id="x"+(++DATA.seq);
+  DATA.dishes.push({id,ev:ev||null,d:d||(ev&&DATA.events[ev].from)||null,n:"",note:"",base:persons,ing:[]});
+  draftNew=true; startEdit(id);
+}
+function dpAdj(id,d){ const x=byId(id); x.p=Math.min(16,Math.max(1,pFor(x)+d)); save(); render(); }
+function dpReset(id){ const x=byId(id); delete x.p; save(); render(); }
+
+/* ============ AKTIONEN: EREIGNISSE ============ */
+function newEvent(){
+  evDraft={label:"",color:COLORS[Object.keys(DATA.events).length%COLORS.length],from:"",to:""};
+  tab="evnew"; save(); render();
+}
+function editEvent(ev){
+  const E=DATA.events[ev];
+  evDraft={id:ev,label:E.label,color:E.color,from:E.from||"",to:E.to||""};
+  render();
+}
+function cancelEvent(){ if(tab==="evnew") tab="plan"; evDraft=null; save(); render(); }
+function saveEvent(){
+  if(!evDraft.label.trim()){ toast("Bitte einen Namen für das Ereignis eingeben ✏️"); return; }
+  const id=evDraft.id||"ev"+(++DATA.seq);
+  const E={label:evDraft.label.trim(),color:evDraft.color};
+  if(evDraft.from)E.from=evDraft.from; if(evDraft.to)E.to=evDraft.to;
+  DATA.events[id]=E;
+  evDraft=null; tab=id; save(); render();
+  toast("Ereignis gespeichert ✅ – Gerichte über „＋ Gericht hinzufügen“ anlegen");
+}
+function delEvent(id){
+  if(!confirm("Ereignis löschen? Die Gerichte bleiben erhalten und erscheinen dann in der Wochenansicht.")) return;
+  DATA.dishes.forEach(x=>{ if(x.ev===id) x.ev=null; });
+  delete DATA.events[id]; evDraft=null; tab="plan"; save(); render();
+}
+
+/* ============ LISTEN-AKTIONEN ============ */
+function toggle(k){ checked[k]=!checked[k]; save(); render(); }
+function resetList(u){ for(const k in checked) if(k.startsWith(u+"::")) delete checked[k]; save(); render(); }
+function copyList(u){
+  const list=shopping(u);
+  let out=`🛒 Einkauf ${unitTitle(u)} (Mengen je Gericht angepasst)\n`;
+  CATS.forEach(c=>{
+    if(!list[c]) return;
+    out+=`\n${c.toUpperCase()}\n`;
+    list[c].forEach(it=>{ out+=`${checked[u+"::"+it.n+"|"+it.u]?"☑":"☐"} ${fq(it.q,it.u)||"n. B."} ${it.n}\n`; });
+  });
+  navigator.clipboard.writeText(out).then(()=>toast("Liste kopiert – z. B. in Erinnerungen/Notizen einfügen 📋"),
+    ()=>toast("Kopieren nicht möglich"));
+}
+function copyReminders(u){
+  const list=shopping(u); let out="", n=0;
   CATS.forEach(c=>{
     if(!list[c]) return;
     list[c].forEach(it=>{
-      if(checked[ev+"::"+it.n+"|"+it.u]) return;
+      if(checked[u+"::"+it.n+"|"+it.u]) return;
       out+=((fq(it.q,it.u)||"")+" "+it.n).trim()+"\n"; n++;
     });
   });
@@ -445,43 +593,66 @@ function copyReminders(ev){
     ()=>toast("Kopieren nicht möglich"));
 }
 
+function save(){
+  localStorage.setItem(LS+"c",JSON.stringify(checked));
+  localStorage.setItem(LS+"p",persons);
+  localStorage.setItem(LS+"t",tab);
+  localStorage.setItem(LS+"w",curWeek);
+  localStorage.setItem(LS+"m",calMonth);
+  localStorage.setItem(LS+"v2",JSON.stringify(DATA));
+}
+function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2500); }
+
 /* ===== Export Apple Kalender (.ics) ===== */
 function makeICS(){
   const EC=s=>s.replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,");
   const days={};
-  DISHES.forEach(x=>{ (days[x.d]=days[x.d]||[]).push(x); });
-  let n=0, ics="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Lecker Dezember//DE\r\nCALSCALE:GREGORIAN\r\n";
+  DATA.dishes.forEach(x=>{ if(x.d&&x.n) (days[x.d]=days[x.d]||[]).push(x); });
+  let n=0, ics="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Lecker Planer//DE\r\nCALSCALE:GREGORIAN\r\n";
   const add=(d,sum,desc)=>{
-    const nx=new Date(d); nx.setDate(nx.getDate()+1);
-    const d2=`${nx.getFullYear()}${String(nx.getMonth()+1).padStart(2,"0")}${String(nx.getDate()).padStart(2,"0")}`;
-    ics+=`BEGIN:VEVENT\r\nUID:ld26-${n++}@lecker-dezember\r\nDTSTAMP:20261201T000000Z\r\nDTSTART;VALUE=DATE:${d.replace(/-/g,"")}\r\nDTEND;VALUE=DATE:${d2}\r\nSUMMARY:${EC(sum)}\r\n${desc?"DESCRIPTION:"+EC(desc)+"\r\n":""}END:VEVENT\r\n`;
+    const d2=addDays(d,1).replace(/-/g,"");
+    ics+=`BEGIN:VEVENT\r\nUID:ld26-${n++}@lecker-planer\r\nDTSTAMP:20261201T000000Z\r\nDTSTART;VALUE=DATE:${d.replace(/-/g,"")}\r\nDTEND;VALUE=DATE:${d2}\r\nSUMMARY:${EC(sum)}\r\n${desc?"DESCRIPTION:"+EC(desc)+"\r\n":""}END:VEVENT\r\n`;
   };
   Object.keys(days).sort().forEach(d=>{
     const xs=days[d];
     add(d,"🍽️ "+xs.map(x=>x.n).join(" + ")+(xs[0].sugg?" (Vorschlag)":""),
       xs.filter(x=>x.note).map(x=>x.note).join(" · "));
   });
-  [["2026-12-23","⏰ Metzger: Rehrücken & Hirschkeule abholen (vorbestellt!)"],
-   ["2026-12-25","⏰ Abends: Black Cod (TK) zum Auftauen in den Kühlschrank"],
-   ["2026-12-30","⏰ Raclettekäse & Fondue-/Raclette-Fleisch frisch kaufen"]].forEach(([d,s])=>add(d,s));
   ics+="END:VCALENDAR\r\n";
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));
-  a.download="Lecker-Dezember-2026.ics"; document.body.appendChild(a); a.click(); a.remove();
+  a.download="Essensplan.ics"; document.body.appendChild(a); a.click(); a.remove();
   toast("Kalenderdatei geladen 📆 – Datei öffnen, um sie in Apple Kalender zu importieren");
 }
 
-const TABS={plan:"📅 Überblick",urlaub:"🎿 Urlaub",weihnachten:"🎄 Weihnachten",silvester:"🎆 Silvester"};
-function render(){
-  document.getElementById("nav").innerHTML=Object.entries(TABS)
-    .map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';save();render()">${l}</button>`).join("");
-  document.getElementById("main").innerHTML=
-    `<section class="${tab==="plan"?"on":""}">${tab==="plan"?renderPlan():""}</section>`+
-    Object.keys(EVENTS).map(ev=>`<section class="${tab===ev?"on":""}">${tab===ev?renderEvent(ev):""}</section>`).join("");
-  document.getElementById("pv").textContent=persons;
+/* ============ HAUPT-RENDER ============ */
+function setTab(k){
+  if(draftNew){ DATA.dishes=DATA.dishes.filter(x=>x.id!==editing); draftNew=false; }
+  editing=null; draft=null; evDraft=null;
+  tab=k; save(); render();
 }
-document.getElementById("pm").onclick=()=>{ if(persons>2){persons--; save(); render();} };
-document.getElementById("pp").onclick=()=>{ if(persons<12){persons++; save(); render();} };
+function render(){
+  if(tab==="evnew"&&!evDraft) tab="plan";
+  if(!["plan","weeks","evnew"].includes(tab)&&!DATA.events[tab]) tab="plan";
+  const tabs=[["plan","📅 Überblick"],["weeks","📆 Wochen"],
+    ...Object.entries(DATA.events).map(([k,E])=>[k,esc(E.label.split(" (")[0])])];
+  document.getElementById("nav").innerHTML=
+    tabs.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="setTab('${k}')">${l}</button>`).join("")+
+    `<button onclick="newEvent()" title="Neues Ereignis anlegen, z. B. Ostern oder Urlaub">➕ Ereignis</button>`;
+  let body="";
+  if(tab==="plan") body=renderPlan();
+  else if(tab==="weeks") body=renderWeeks();
+  else if(tab==="evnew") body=eventForm();
+  else body=renderEvent(tab);
+  document.getElementById("main").innerHTML=`<section class="on">${body}</section>`;
+  document.getElementById("pv").textContent=persons;
+  const wsel=document.querySelector(".wknav .on");
+  if(wsel) wsel.scrollIntoView({inline:"center",block:"nearest"});
+}
+
+load();
+document.getElementById("pm").onclick=()=>{ if(persons>1){persons--; save(); render();} };
+document.getElementById("pp").onclick=()=>{ if(persons<16){persons++; save(); render();} };
 document.getElementById("theme").onclick=()=>{
   const r=document.documentElement, cur=r.dataset.theme;
   const dark=matchMedia("(prefers-color-scheme: dark)").matches;
