@@ -122,6 +122,13 @@ label.it .src{font-size:11.5px;color:var(--muted);margin-left:auto;text-align:ri
 .erow .qty{grid-area:2/1}
 .erow .unit{grid-area:2/2}
 .erow select{grid-area:2/3/3/5}
+.sync-status{font-size:13.5px;padding:8px 12px;border-radius:9px;margin:2px 0 10px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.sync-status.online{background:color-mix(in srgb,#1baf7a 14%,transparent)}
+.sync-status.offline,.sync-status.connecting{background:color-mix(in srgb,#c7922f 14%,transparent)}
+.sync-status.error{background:color-mix(in srgb,#d6504f 16%,transparent)}
+code{background:color-mix(in srgb,var(--ink) 8%,transparent);padding:1px 6px;border-radius:6px;font-size:13px;word-break:break-all}
+.addrow{display:flex;gap:8px;margin-top:6px;max-width:460px}
+.addrow input{flex:1;background:var(--page);color:var(--ink);border:1px solid var(--grid);border-radius:8px;padding:8px 10px;font-size:14px;min-width:0}
 section{display:none}
 section.on{display:block}
 @media print{
@@ -140,6 +147,7 @@ section.on{display:block}
     <div class="pers" title="Standard-Personenzahl – einzelne Gerichte lassen sich am Gericht selbst anpassen">
       <button id="pm">−</button><b><span id="pv">4</span> Pers.</b><button id="pp">+</button>
     </div>
+    <button class="ghost" id="syncBtn" onclick="setTab('sync')" title="Gemeinsamer Plan mit anderen Geräten">☁️</button>
     <button class="ghost" id="theme">🌓</button>
     <button class="ghost" onclick="makeICS()">📆 Kalender</button>
     <button class="ghost" onclick="window.print()">🖨️ Drucken</button>
@@ -519,7 +527,8 @@ function cancelEdit(){
 }
 function saveEdit(id){
   if(!draft.n.trim()){ toast("Bitte einen Namen für das Gericht eingeben ✏️"); return; }
-  const x=byId(id);
+  let x=byId(id);
+  if(!x){ x={id,base:4}; DATA.dishes.push(x); }
   x.n=draft.n.trim(); x.d=draft.d||null; x.note=draft.note.trim();
   if(draft.rest){ x.rest=true; x.ing=[]; } else { delete x.rest; x.ing=draft.ing.filter(r=>(""+r[0]).trim()); }
   draftNew=false; editing=null; draft=null; save(); render();
@@ -531,7 +540,7 @@ function delDish(id){
   draftNew=false; editing=null; draft=null; save(); render();
 }
 function addDish(ev,d){
-  const id="x"+(++DATA.seq);
+  const id=uid("x");
   DATA.dishes.push({id,ev:ev||null,d:d||(ev&&DATA.events[ev].from)||null,n:"",note:"",base:persons,ing:[]});
   draftNew=true; startEdit(id);
 }
@@ -551,7 +560,7 @@ function editEvent(ev){
 function cancelEvent(){ if(tab==="evnew") tab="plan"; evDraft=null; save(); render(); }
 function saveEvent(){
   if(!evDraft.label.trim()){ toast("Bitte einen Namen für das Ereignis eingeben ✏️"); return; }
-  const id=evDraft.id||"ev"+(++DATA.seq);
+  const id=evDraft.id||uid("ev");
   const E={label:evDraft.label.trim(),color:evDraft.color};
   if(evDraft.from)E.from=evDraft.from; if(evDraft.to)E.to=evDraft.to;
   DATA.events[id]=E;
@@ -600,6 +609,7 @@ function save(){
   localStorage.setItem(LS+"w",curWeek);
   localStorage.setItem(LS+"m",calMonth);
   localStorage.setItem(LS+"v2",JSON.stringify(DATA));
+  syncMarkDirty();
 }
 function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2500); }
 
@@ -625,6 +635,266 @@ function makeICS(){
   toast("Kalenderdatei geladen 📆 – Datei öffnen, um sie in Apple Kalender zu importieren");
 }
 
+/* ============ GEMEINSAMER STAND (Technik wie Wizard App): Firebase Realtime Database ============ */
+const SYNC_URL="https://happy-family-wizard-app-default-rtdb.europe-west1.firebasedatabase.app";
+const SYNC_META=LS+"sync";
+const sync={code:null,base:{},dirty:new Set(),mode:"resume",state:"off",msg:"",es:null,mirror:null,sending:false,retry:null,reopen:null};
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const syncEnc=k=>encodeURIComponent(k).replace(/\./g,"%2E");
+
+function syncLoadMeta(){
+  try{
+    const m=JSON.parse(localStorage.getItem(SYNC_META));
+    if(m&&m.code){ sync.code=m.code; sync.base=m.base||{}; sync.dirty=new Set(m.dirty||[]); }
+  }catch(e){ /* kein gespeicherter Abgleich */ }
+}
+function syncSaveMeta(){
+  try{
+    if(!sync.code) localStorage.removeItem(SYNC_META);
+    else localStorage.setItem(SYNC_META,JSON.stringify({code:sync.code,base:sync.base,dirty:[...sync.dirty]}));
+  }catch(e){ console.warn("Sync-Status nicht speicherbar",e); }
+}
+
+/* Alles, was geteilt wird, als flache Einträge: 'dishes/ID' | 'events/ID' | 'checked/…' | 'settings/persons'.
+   So überschreiben sich zwei Geräte nicht gegenseitig, solange sie nicht denselben Eintrag gleichzeitig ändern. */
+function syncEntities(){
+  const m={};
+  for(const id in DATA.events) m["events/"+id]=JSON.stringify(DATA.events[id]);
+  DATA.dishes.forEach(x=>{ if((x.n||"").trim()) m["dishes/"+x.id]=JSON.stringify(x); });
+  for(const k in checked) if(checked[k]) m["checked/"+syncEnc(k)]="1";
+  m["settings/persons"]=""+persons;
+  return m;
+}
+
+function syncSetState(state,msg){
+  sync.state=state; sync.msg=msg||"";
+  const b=document.getElementById("syncBtn");
+  if(b){
+    b.textContent=state==="off"?"☁️":state==="connecting"?"☁️ …":state==="online"?(sync.dirty.size?"☁️ …":"☁️ ✓"):state==="offline"?"📴":"⚠️";
+    b.title=syncStateText(true)||"Gemeinsamer Plan mit anderen Geräten";
+  }
+  const st=document.getElementById("syncStatus");
+  if(st){ st.className="sync-status "+state; st.textContent=syncStateText(true); }
+}
+function syncStateText(long){
+  const n=sync.dirty.size;
+  switch(sync.state){
+    case "online": return n?"☁️ wird übertragen …":long?"☁️ Verbunden – alle Geräte sehen denselben Stand":"☁️ synchron";
+    case "connecting": return "☁️ verbinde …";
+    case "offline": return long?`📴 Keine Verbindung – ${n?n+" Änderung(en) werden":"Änderungen werden"} nachgereicht, sobald wieder Netz da ist`:"📴 offline";
+    case "error": return "⚠️ "+(sync.msg||"Abgleich gestört");
+    default: return "";
+  }
+}
+
+/* ---------- lokal → Gruppe ---------- */
+function syncMarkDirty(){                 // wird von save() nach jeder Änderung aufgerufen
+  if(!sync.code||sync.mode!=="resume") return;
+  const cur=syncEntities();
+  for(const k of new Set([...Object.keys(cur),...Object.keys(sync.base)]))
+    if(cur[k]!==sync.base[k]) sync.dirty.add(k);
+  syncSaveMeta();
+  syncFlush();
+}
+function syncFlush(){
+  if(!sync.code||sync.sending||!sync.dirty.size||sync.mode!=="resume") return;
+  const cur=syncEntities(), body={}, code=sync.code;
+  sync.dirty.forEach(k=>body[k]=k in cur?cur[k]:null);
+  sync.sending=true;
+  fetch(`${SYNC_URL}/groups/${code}.json`,{method:"PATCH",body:JSON.stringify(body)})
+    .then(r=>{
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      sync.sending=false;
+      if(sync.code!==code) return;
+      const now=syncEntities();
+      for(const k in body){
+        if((k in now?now[k]:null)!==body[k]) continue;        // inzwischen erneut geändert
+        sync.dirty.delete(k);
+        if(body[k]===null) delete sync.base[k]; else sync.base[k]=body[k];
+      }
+      syncSaveMeta();
+      if(sync.state!=="connecting") syncSetState("online");
+      syncFlush();
+    })
+    .catch(e=>{
+      sync.sending=false;
+      if(sync.code!==code) return;
+      if(/HTTP 40[13]/.test(e.message)) syncSetState("error","Zugriff verweigert – Datenbank-Regeln prüfen");
+      else if(/HTTP 404/.test(e.message)) syncSetState("error","Online-Datenbank nicht gefunden");
+      else syncSetState("offline");
+      clearTimeout(sync.retry);
+      sync.retry=setTimeout(syncFlush,6000);
+    });
+}
+
+/* ---------- Gruppe → lokal ---------- */
+function syncOpen(){
+  if(sync.es) sync.es.close();
+  clearTimeout(sync.reopen);
+  sync.mirror=null;
+  syncSetState("connecting");
+  const code=sync.code, url=`${SYNC_URL}/groups/${code}.json`;
+  const es=sync.es=new EventSource(url);
+  const on=type=>ev=>{
+    if(sync.es!==es) return;
+    let d;
+    try{ d=JSON.parse(ev.data); }catch(e){ return; }
+    if(d) syncApply(type,d.path,d.data);
+  };
+  es.addEventListener("put",on("put"));
+  es.addEventListener("patch",on("patch"));
+  es.addEventListener("cancel",()=>{ if(sync.es===es) syncSetState("error","Zugriff verweigert – Datenbank-Regeln prüfen"); });
+  es.onerror=()=>{
+    if(sync.es!==es) return;
+    if(sync.state!=="error") syncSetState("offline");
+    if(es.readyState!==2) return;       // Browser verbindet von selbst neu
+    fetch(url+"?shallow=true").then(r=>{
+      if(sync.es!==es) return;
+      if(r.status===404) syncSetState("error","Online-Datenbank nicht gefunden");
+      else if(r.status===401||r.status===403) syncSetState("error","Zugriff verweigert – Datenbank-Regeln prüfen");
+    }).catch(()=>{});
+    sync.reopen=setTimeout(()=>{ if(sync.es===es) syncOpen(); },8000);
+  };
+}
+
+function syncApply(type,path,data){
+  const set=(p,v)=>{
+    const segs=p.split("/").filter(Boolean);
+    if(!segs.length){ sync.mirror=v&&typeof v==="object"?v:{}; return; }
+    if(!sync.mirror) return;
+    let o=sync.mirror;
+    for(let i=0;i<segs.length-1;i++) o=(o[segs[i]]&&typeof o[segs[i]]==="object")?o[segs[i]]:(o[segs[i]]={});
+    if(v===null) delete o[segs[segs.length-1]]; else o[segs[segs.length-1]]=v;
+  };
+  if(type==="put") set(path,data);
+  else for(const k in data) set(path+"/"+k,data[k]);
+  if(sync.mirror) syncMerge();
+}
+
+function syncMerge(){
+  const remote={};
+  for(const kind of ["events","dishes","checked","settings"]){
+    const o=sync.mirror[kind];
+    if(o&&typeof o==="object") for(const id in o) if(typeof o[id]==="string") remote[kind+"/"+id]=o[id];
+  }
+  if(sync.mode==="discard"&&!Object.keys(remote).length) sync.mode="upload";   // leere Gruppe: nichts wegwerfen
+  const cur=syncEntities();
+  if(sync.mode==="upload") for(const k in cur) if(cur[k]!==remote[k]) sync.dirty.add(k);
+  sync.mode="resume";
+  let changed=false;
+  for(const k of new Set([...Object.keys(remote),...Object.keys(cur),...Object.keys(sync.base)])){
+    if(sync.dirty.has(k)) continue;        // lokale Änderung hat Vorrang und wird gleich hochgeladen
+    if(remote[k]!==cur[k]){ if(k in remote) cur[k]=remote[k]; else delete cur[k]; changed=true; }
+    if(k in remote) sync.base[k]=remote[k]; else delete sync.base[k];
+  }
+  if(changed){
+    const ev={}, ds=[], ck={}; let pers=persons;
+    for(const k in cur){
+      try{
+        if(k.startsWith("events/")) ev[k.slice(7)]=JSON.parse(cur[k]);
+        else if(k.startsWith("dishes/")) ds.push(JSON.parse(cur[k]));
+        else if(k.startsWith("checked/")) ck[decodeURIComponent(k.slice(8))]=true;
+        else if(k==="settings/persons") pers=Math.min(16,Math.max(1,+cur[k]||pers));
+      }catch(e){ /* kaputten Eintrag ignorieren */ }
+    }
+    DATA.dishes.forEach(x=>{ if(!(x.n||"").trim()&&!ds.some(y=>y.id===x.id)) ds.push(x); });  // gerade angelegtes, noch leeres Gericht behalten
+    ds.sort((a,b)=>((a.d||"9999")+a.id)<((b.d||"9999")+b.id)?-1:1);
+    DATA.events=ev; DATA.dishes=ds; checked=ck; persons=pers;
+    try{
+      localStorage.setItem(LS+"v2",JSON.stringify(DATA));
+      localStorage.setItem(LS+"c",JSON.stringify(checked));
+      localStorage.setItem(LS+"p",persons);
+    }catch(e){ /* nur Zwischenspeicher */ }
+    syncRender();
+  }
+  syncSaveMeta();
+  syncSetState("online");
+  syncFlush();
+}
+function syncRender(){ if(editing||evDraft) return; render(); }   // mitten im Bearbeiten nicht neu zeichnen
+
+/* ---------- Verbinden / Trennen ---------- */
+const syncValidCode=c=>/^[A-Za-z0-9_-]{12,40}$/.test(c);
+const syncLink=()=>location.origin+location.pathname+"#g="+sync.code;
+const syncIsLocal=()=>location.protocol==="file:"||/^(localhost|127\.|\[::1\])/.test(location.host);
+
+function syncConnect(code,mode){
+  sync.code=code; sync.base={}; sync.dirty=new Set(); sync.mode=mode;
+  syncSaveMeta();
+  try{ history.replaceState(null,"","#g="+code); }catch(e){ /* file:// */ }
+  syncOpen();
+}
+function syncDisconnect(){
+  if(sync.es) sync.es.close();
+  clearTimeout(sync.retry); clearTimeout(sync.reopen);
+  sync.es=null; sync.code=null; sync.base={}; sync.dirty=new Set(); sync.mode="resume";
+  syncSaveMeta();
+  try{ history.replaceState(null,"",location.pathname); }catch(e){ /* file:// */ }
+  syncSetState("off");
+}
+function syncJoin(input){
+  const m=/#g=([A-Za-z0-9_-]+)/.exec(input);
+  const code=(m?m[1]:input).trim();
+  if(!syncValidCode(code)){ alert("Das ist kein gültiger Gruppen-Code (mindestens 12 Zeichen, nur Buchstaben, Ziffern, - und _)."); return false; }
+  if(sync.code===code){ syncOpen(); return true; }
+  if(!confirm("Dieser Gruppe beitreten? Dieses Gerät übernimmt dann den gemeinsamen Stand der Gruppe.")) return false;
+  syncConnect(code,"discard");
+  return true;
+}
+function syncInit(){
+  syncLoadMeta();
+  window.addEventListener("online",()=>{ if(sync.code){ syncOpen(); syncFlush(); } });
+  document.addEventListener("visibilitychange",()=>{
+    if(sync.code&&!document.hidden&&(sync.state!=="online"||(sync.es&&sync.es.readyState===2))) syncOpen();
+  });
+  const m=/#g=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if(m&&syncValidCode(m[1])&&m[1]!==sync.code){
+    if(!sync.code||confirm("Dieser Link gehört zu einer anderen Gruppe als der, mit der dieses Gerät verbunden ist. Zur neuen Gruppe wechseln?")){
+      if(sync.code) syncDisconnect();
+      syncJoin(m[1]);
+    }
+  }
+  if(sync.code){ syncOpen(); syncFlush(); }
+}
+
+/* ---------- Oberfläche ---------- */
+function syncCardHtml(){
+  if(!sync.code) return `<div class="card">
+    <h2>☁️ Gemeinsamer Plan</h2>
+    <p class="hint">Verbinde mehrere Geräte zu einer Gruppe – wie bei der Wizard App: Egal, wer plant oder abhakt, alle sehen denselben Essensplan und dieselben Einkaufslisten.</p>
+    <div class="actions"><button class="ghost" onclick="syncCreate()">➕ Neue Gruppe erstellen</button></div>
+    <p class="hint">… oder einer bestehenden Gruppe beitreten:</p>
+    <div class="addrow">
+      <input id="syncCode" type="text" placeholder="Einladungs-Link oder Gruppen-Code" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter')syncJoinBtn()">
+      <button class="ghost" onclick="syncJoinBtn()">Beitreten</button>
+    </div></div>`;
+  return `<div class="card">
+    <h2>☁️ Gemeinsamer Plan</h2>
+    <p id="syncStatus" class="sync-status ${sync.state}">${esc(syncStateText(true))}</p>
+    <p class="hint">Gruppen-Code: <code>${esc(sync.code)}</code><br>Wer den Einladungs-Link öffnet, ist automatisch dabei und kann mitplanen – gib ihn also nur an euch weiter.</p>
+    ${syncIsLocal()?'<p class="hint">ℹ️ Die App läuft gerade nur lokal auf diesem Gerät. Damit der Einladungs-Link auf anderen Geräten funktioniert, nutzt die Online-Adresse der App.</p>':""}
+    <div class="actions">
+      <button class="ghost" onclick="syncShare()">📨 Einladungs-Link teilen</button>
+      <button class="ghost" onclick="syncLeave()">Verbindung trennen</button>
+    </div></div>`;
+}
+function syncCreate(){
+  const abc="abcdefghjkmnpqrstuvwxyz23456789", rnd=crypto.getRandomValues(new Uint8Array(16));
+  syncConnect("lp-"+Array.from(rnd,b=>abc[b%abc.length]).join(""),"upload");
+  render();
+}
+function syncJoinBtn(){ if(syncJoin(document.getElementById("syncCode").value)) render(); }
+function syncShare(){
+  const url=syncLink();
+  if(navigator.share) navigator.share({title:"Lecker Planer",text:"Unser gemeinsamer Essensplan",url}).catch(()=>{});
+  else if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>toast("Einladungs-Link kopiert 📋"),()=>prompt("Einladungs-Link:",url));
+  else prompt("Einladungs-Link:",url);
+}
+function syncLeave(){
+  if(!confirm("Verbindung zur Gruppe trennen? Der aktuelle Stand bleibt auf diesem Gerät erhalten, wird aber nicht mehr abgeglichen.")) return;
+  syncDisconnect(); render();
+}
+
 /* ============ HAUPT-RENDER ============ */
 function setTab(k){
   if(draftNew){ DATA.dishes=DATA.dishes.filter(x=>x.id!==editing); draftNew=false; }
@@ -633,9 +903,10 @@ function setTab(k){
 }
 function render(){
   if(tab==="evnew"&&!evDraft) tab="plan";
-  if(!["plan","weeks","evnew"].includes(tab)&&!DATA.events[tab]) tab="plan";
+  if(!["plan","weeks","evnew","sync"].includes(tab)&&!DATA.events[tab]) tab="plan";
   const tabs=[["plan","📅 Überblick"],["weeks","📆 Wochen"],
-    ...Object.entries(DATA.events).map(([k,E])=>[k,esc(E.label.split(" (")[0])])];
+    ...Object.entries(DATA.events).map(([k,E])=>[k,esc(E.label.split(" (")[0])]),
+    ["sync",sync.code?"☁️ Gemeinsam":"☁️ Teilen"]];
   document.getElementById("nav").innerHTML=
     tabs.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="setTab('${k}')">${l}</button>`).join("")+
     `<button onclick="newEvent()" title="Neues Ereignis anlegen, z. B. Ostern oder Urlaub">➕ Ereignis</button>`;
@@ -643,6 +914,7 @@ function render(){
   if(tab==="plan") body=renderPlan();
   else if(tab==="weeks") body=renderWeeks();
   else if(tab==="evnew") body=eventForm();
+  else if(tab==="sync") body=syncCardHtml();
   else body=renderEvent(tab);
   document.getElementById("main").innerHTML=`<section class="on">${body}</section>`;
   document.getElementById("pv").textContent=persons;
@@ -658,7 +930,9 @@ document.getElementById("theme").onclick=()=>{
   const dark=matchMedia("(prefers-color-scheme: dark)").matches;
   r.dataset.theme = cur ? (cur==="dark"?"light":"dark") : (dark?"light":"dark");
 };
+syncInit();
 render();
+syncSetState(sync.state);
 </script>
 </body>
 </html>
