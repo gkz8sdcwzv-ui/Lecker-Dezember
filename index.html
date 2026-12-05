@@ -108,7 +108,7 @@ label.it .src{font-size:11.5px;color:var(--muted);margin-left:auto;text-align:ri
 .ghost.mini{padding:4px 10px;font-size:12.5px;margin-top:8px}
 .edit{border-top:1px dashed var(--grid);margin-top:10px;padding-top:10px}
 .efields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;margin:2px 0 10px}
-.efields input{background:var(--page);color:var(--ink);border:1px solid var(--grid);border-radius:8px;padding:7px 9px;font-size:13.5px;min-width:0}
+.efields input,.efields select{background:var(--page);color:var(--ink);border:1px solid var(--grid);border-radius:8px;padding:7px 9px;font-size:13.5px;min-width:0}
 .ck{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2)}
 .ck input[type=checkbox]{width:16px;height:16px}
 .hint{font-size:12px;color:var(--muted);margin:4px 0 8px}
@@ -122,6 +122,11 @@ label.it .src{font-size:11.5px;color:var(--muted);margin-left:auto;text-align:ri
 .erow .qty{grid-area:2/1}
 .erow .unit{grid-area:2/2}
 .erow select{grid-area:2/3/3/5}
+dialog{border:none;border-radius:16px;background:var(--surface);color:var(--ink);padding:16px 18px;width:min(560px,92vw);max-height:85vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .edit{border-top:none;margin-top:0;padding-top:0}
+dialog input,dialog select{font-size:16px!important}
+dialog .erow{grid-template-columns:90px 96px 1fr 34px}
 .sync-status{font-size:13.5px;padding:8px 12px;border-radius:9px;margin:2px 0 10px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .sync-status.online{background:color-mix(in srgb,#1baf7a 14%,transparent)}
 .sync-status.offline,.sync-status.connecting{background:color-mix(in srgb,#c7922f 14%,transparent)}
@@ -158,6 +163,7 @@ section.on{display:block}
 <main id="main"></main>
 </div>
 <div class="toast" id="toast"></div>
+<dialog id="dlg"></dialog>
 
 <script>
 /* ============ SEED-DATEN (Basis: 4 Personen) – nur für den allerersten Start ============ */
@@ -257,6 +263,7 @@ const SEED = [
 const LS="ld26-";
 let persons, checked, tab, curWeek, calMonth, DATA;
 let editing=null, draft=null, draftNew=false, evDraft=null;
+let recipes={};
 
 /* ============ HELFER ============ */
 const DOW=["Mo","Di","Mi","Do","Fr","Sa","So"];
@@ -412,7 +419,6 @@ function renderShopping(u,color,title){
 
 /* ============ RENDER: GERICHT ============ */
 function dishCard(x,color){
-  if(editing===x.id) return `<div class="dish editing" style="--c:${color}">${editForm(x)}</div>`;
   const ing=x.ing||[];
   const lbl=x.d?`${dowOf(x.d)} ${fmtD(x.d)}${x.sugg?" (Vorschlag)":""}`:"ohne Datum";
   return `<div class="dish" style="--c:${x.rest?"var(--rest)":color}">
@@ -429,8 +435,12 @@ function editForm(x){
   const d=draft;
   return `<div class="edit">
     <div class="efields">
-      <input value="${att(d.n)}" placeholder="Name des Gerichts" oninput="draft.n=this.value">
-      <input type="date" value="${d.d}" oninput="draft.d=this.value">
+      <input list="recList" value="${att(d.n)}" placeholder="Name des Gerichts" autocomplete="off" oninput="draft.n=this.value;recApply()">\n      <datalist id="recList">${Object.values(recipes).sort((a,b)=>a.n.localeCompare(b.n,"de")).map(r=>`<option value="${att(r.n)}">`).join("")}</datalist>
+      <input type="date" value="${d.d}" oninput="draft.d=this.value;evAuto()">
+      <select onchange="draft.ev=this.value||''" title="Zu welchem Ereignis (und dessen Einkaufsliste) gehört das Gericht?">
+        <option value="">📆 Nur Wochenplan</option>
+        ${Object.entries(DATA.events).map(([k,E])=>`<option value="${k}"${(d.ev||"")===k?" selected":""}>${esc(E.label)}</option>`).join("")}
+      </select>
       <input value="${att(d.note)}" placeholder="Notiz (optional)" oninput="draft.note=this.value">
       <label class="ck"><input type="checkbox" ${d.rest?"checked":""} onchange="draft.rest=this.checked;render()"> Restaurant 🍴</label>
     </div>
@@ -454,7 +464,7 @@ function editForm(x){
 function renderEvent(ev){
   const E=DATA.events[ev];
   const dishes=DATA.dishes.filter(x=>x.ev===ev).sort((a,b)=>((a.d||"9999")<(b.d||"9999")?-1:1));
-  let html=(evDraft&&evDraft.id===ev)?eventForm():"";
+  let html="";
   html+=`<div class="card" style="--c:${E.color}">
     <h2>${esc(E.label)} <button class="ghost mini" onclick="editEvent('${ev}')" title="Ereignis bearbeiten">✏️</button></h2>
     ${E.from?`<div class="hint">${fmtD(E.from)} – ${fmtD(E.to||E.from)}</div>`:""}
@@ -502,10 +512,8 @@ function renderWeeks(){
   for(let i=0;i<7;i++){
     const ds=addDays(curWeek,i);
     const list=DATA.dishes.filter(x=>x.d===ds);
-    const hasEd=list.some(x=>x.id===editing);
-    html+=`<div class="dish${hasEd?" editing":""}" style="--c:var(--week)"><h4>${DOW[i]} ${fmtD(ds)}</h4>`;
+    html+=`<div class="dish" style="--c:var(--week)"><h4>${DOW[i]} ${fmtD(ds)}</h4>`;
     list.forEach(x=>{
-      if(editing===x.id){ html+=editForm(x); return; }
       const c=x.rest?"var(--rest)":(x.ev&&DATA.events[x.ev]?DATA.events[x.ev].color:"var(--week)");
       html+=`<div class="wdish" style="--c:${c}"><span>${esc(x.n)}${x.ev&&DATA.events[x.ev]?`<span class="tag">${esc(DATA.events[x.ev].label)}</span>`:""}${x.note?`<span class="tag">💡 ${esc(x.note)}</span>`:""}</span>${x.rest?"":`<b style="font-size:11px;color:var(--muted)">${pFor(x)} P.</b>`}<button onclick="startEdit('${x.id}')" title="Bearbeiten">✏️</button></div>`;
     });
@@ -516,9 +524,17 @@ function renderWeeks(){
 }
 
 /* ============ AKTIONEN: GERICHTE ============ */
+function evAuto(){
+  if(!draft) return;
+  const hit=Object.entries(DATA.events).find(([k,E])=>E.from&&draft.d&&draft.d>=E.from&&draft.d<=(E.to||E.from));
+  const nv=hit?hit[0]:"";
+  if((draft.ev||"")===nv) return;
+  draft.ev=nv; render();
+  toast(nv?"Ereignis automatisch angepasst: "+DATA.events[nv].label:"Datum liegt in keinem Ereignis – Gericht zählt zum Wochenplan 📆");
+}
 function startEdit(id){
   const x=byId(id); editing=id;
-  draft={n:x.n,d:x.d||"",note:x.note||"",rest:!!x.rest,ing:(x.ing||[]).map(r=>[...r])};
+  draft={n:x.n,d:x.d||"",note:x.note||"",ev:x.ev||"",rest:!!x.rest,ing:(x.ing||[]).map(r=>[...r])};
   render();
 }
 function cancelEdit(){
@@ -529,8 +545,9 @@ function saveEdit(id){
   if(!draft.n.trim()){ toast("Bitte einen Namen für das Gericht eingeben ✏️"); return; }
   let x=byId(id);
   if(!x){ x={id,base:4}; DATA.dishes.push(x); }
-  x.n=draft.n.trim(); x.d=draft.d||null; x.note=draft.note.trim();
+  x.n=draft.n.trim(); x.d=draft.d||null; x.note=draft.note.trim(); x.ev=draft.ev||null;
   if(draft.rest){ x.rest=true; x.ing=[]; } else { delete x.rest; x.ing=draft.ing.filter(r=>(""+r[0]).trim()); }
+  recRemember(x,true); recSave();
   draftNew=false; editing=null; draft=null; save(); render();
   toast("Gericht gespeichert – Einkaufsliste aktualisiert ✅");
 }
@@ -550,14 +567,14 @@ function dpReset(id){ const x=byId(id); delete x.p; save(); render(); }
 /* ============ AKTIONEN: EREIGNISSE ============ */
 function newEvent(){
   evDraft={label:"",color:COLORS[Object.keys(DATA.events).length%COLORS.length],from:"",to:""};
-  tab="evnew"; save(); render();
+  render();
 }
 function editEvent(ev){
   const E=DATA.events[ev];
   evDraft={id:ev,label:E.label,color:E.color,from:E.from||"",to:E.to||""};
   render();
 }
-function cancelEvent(){ if(tab==="evnew") tab="plan"; evDraft=null; save(); render(); }
+function cancelEvent(){ evDraft=null; render(); }
 function saveEvent(){
   if(!evDraft.label.trim()){ toast("Bitte einen Namen für das Ereignis eingeben ✏️"); return; }
   const id=evDraft.id||uid("ev");
@@ -633,6 +650,61 @@ function makeICS(){
   a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));
   a.download="Essensplan.ics"; document.body.appendChild(a); a.click(); a.remove();
   toast("Kalenderdatei geladen 📆 – Datei öffnen, um sie in Apple Kalender zu importieren");
+}
+
+/* ============ REZEPTBUCH: einmal eingegebene Gerichte wiedererkennen ============ */
+const recKey=n=>(""+n).toLowerCase().replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u200d]/gu,"").replace(/\s+/g," ").trim();
+function recLoad(){ try{ recipes=JSON.parse(localStorage.getItem(LS+"rec")||"{}"); }catch(e){ recipes={}; } }
+function recSave(){ try{ localStorage.setItem(LS+"rec",JSON.stringify(recipes)); }catch(e){} }
+function recRemember(x,force){
+  if(!x||x.rest||!(x.n||"").trim()||!(x.ing||[]).length) return false;
+  const k=recKey(x.n);
+  if(!force&&recipes[k]) return false;
+  recipes[k]={n:x.n,note:x.note||"",base:x.base||4,ing:x.ing.map(r=>[...r])};
+  return true;
+}
+function recHarvest(){ let ch=false; DATA.dishes.forEach(x=>{ if(recRemember(x)) ch=true; }); if(ch) recSave(); }
+function recApply(){
+  if(!draft||draft.rest||draft.ing.length) return;
+  const r=recipes[recKey(draft.n||"")];
+  if(!r) return;
+  if(!draft.note) draft.note=r.note;
+  draft.ing=r.ing.map(q=>[...q]);
+  render();
+  toast("Bekanntes Gericht erkannt – Zutaten automatisch übernommen ✅");
+}
+
+/* ============ LOKALE SICHERUNG als Datei ============ */
+function backupSave(){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:"lecker-planer",v:2,data:DATA,checked,persons,recipes},null,1)],{type:"application/json"}));
+  a.download="Lecker-Planer-Sicherung-"+iso(new Date())+".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  toast("Sicherung gespeichert 💾 – z. B. in iCloud Drive ablegen");
+}
+function backupLoad(file){
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const b=JSON.parse(r.result);
+      if(!b||!b.data||!Array.isArray(b.data.dishes)) throw 0;
+      if(!confirm("Sicherung laden? Der aktuelle Plan auf diesem Gerät wird ersetzt"+(sync.code?" und mit der Gruppe geteilt":"")+".")) return;
+      DATA=b.data; checked=b.checked||{}; persons=Math.min(16,Math.max(1,+b.persons||4));
+      if(b.recipes){ recipes=Object.assign({},b.recipes,recipes); recSave(); }
+      recHarvest(); save(); render(); toast("Sicherung geladen ✅");
+    }catch(e){ toast("Diese Datei ist keine gültige Sicherung ⚠️"); }
+  };
+  r.readAsText(file);
+}
+function backupCardHtml(){
+  return `<div class="card">
+    <h2>💾 Lokale Sicherung</h2>
+    <p class="hint">Speichert den kompletten Plan samt Rezeptbuch als Datei auf diesem Gerät (z. B. in iCloud Drive oder „Dateien“ auf dem iPhone) – unabhängig von der Online-Gruppe.</p>
+    <div class="actions">
+      <button class="ghost" onclick="backupSave()">💾 Sicherung speichern</button>
+      <button class="ghost" onclick="document.getElementById('bkFile').click()">📂 Sicherung laden</button>
+      <input id="bkFile" type="file" accept=".json,application/json" hidden onchange="if(this.files[0])backupLoad(this.files[0]);this.value=''">
+    </div></div>`;
 }
 
 /* ============ GEMEINSAMER STAND (Technik wie Wizard App): Firebase Realtime Database ============ */
@@ -805,6 +877,7 @@ function syncMerge(){
       localStorage.setItem(LS+"c",JSON.stringify(checked));
       localStorage.setItem(LS+"p",persons);
     }catch(e){ /* nur Zwischenspeicher */ }
+    recHarvest();
     syncRender();
   }
   syncSaveMeta();
@@ -902,8 +975,7 @@ function setTab(k){
   tab=k; save(); render();
 }
 function render(){
-  if(tab==="evnew"&&!evDraft) tab="plan";
-  if(!["plan","weeks","evnew","sync"].includes(tab)&&!DATA.events[tab]) tab="plan";
+  if(!["plan","weeks","sync"].includes(tab)&&!DATA.events[tab]) tab="plan";
   const tabs=[["plan","📅 Überblick"],["weeks","📆 Wochen"],
     ...Object.entries(DATA.events).map(([k,E])=>[k,esc(E.label.split(" (")[0])]),
     ["sync",sync.code?"☁️ Gemeinsam":"☁️ Teilen"]];
@@ -913,10 +985,13 @@ function render(){
   let body="";
   if(tab==="plan") body=renderPlan();
   else if(tab==="weeks") body=renderWeeks();
-  else if(tab==="evnew") body=eventForm();
-  else if(tab==="sync") body=syncCardHtml();
+  else if(tab==="sync") body=syncCardHtml()+backupCardHtml();
   else body=renderEvent(tab);
   document.getElementById("main").innerHTML=`<section class="on">${body}</section>`;
+  const dlg=document.getElementById("dlg"), ed=editing&&byId(editing);
+  if(ed){ dlg.innerHTML=editForm(ed); if(!dlg.open) dlg.showModal(); }
+  else if(evDraft){ dlg.innerHTML=eventForm(); if(!dlg.open) dlg.showModal(); }
+  else if(dlg.open) dlg.close();
   document.getElementById("pv").textContent=persons;
   const wsel=document.querySelector(".wknav .on");
   if(wsel) wsel.scrollIntoView({inline:"center",block:"nearest"});
@@ -930,6 +1005,12 @@ document.getElementById("theme").onclick=()=>{
   const dark=matchMedia("(prefers-color-scheme: dark)").matches;
   r.dataset.theme = cur ? (cur==="dark"?"light":"dark") : (dark?"light":"dark");
 };
+const _dlg=document.getElementById("dlg");
+const _dlgCancel=()=>{ if(editing) cancelEdit(); else if(evDraft) cancelEvent(); };
+_dlg.addEventListener("cancel",e=>{ e.preventDefault(); _dlgCancel(); });
+_dlg.addEventListener("click",e=>{ if(e.target===_dlg) _dlgCancel(); });
+recLoad();
+recHarvest();
 syncInit();
 render();
 syncSetState(sync.state);
