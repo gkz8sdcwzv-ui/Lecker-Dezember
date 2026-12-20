@@ -278,7 +278,7 @@ const SEED = [
 const LS="ld26-";
 let persons, checked, tab, curWeek, calMonth, DATA;
 let editing=null, draft=null, draftNew=false, evDraft=null;
-let recipes={}, recOnly=false;
+let recipes={}, recOnly=false, recOldKey=null;
 
 /* ============ HELFER ============ */
 const DOW=["Mo","Di","Mi","Do","Fr","Sa","So"];
@@ -367,7 +367,7 @@ function renderCal(){
       <span class="num">${t.getDate()}.<i class="mdow"> ${DOW[(t.getDay()+6)%7]}</i></span>`;
     dishes.forEach(x=>{
       const c=x.rest?"var(--rest)":(x.ev&&DATA.events[x.ev]?DATA.events[x.ev].color:"var(--week)");
-      html+=`<span class="chip${x.sugg?" sugg":""}${x.rest?" rest":""}" style="--c:${c}" onclick="gotoDish(\'${x.id}\')">${esc(x.n)}${x.sugg?'<span class="tag">Vorschlag</span>':""}${x.note&&!x.sugg?'<span class="tag">'+esc(x.note)+'</span>':""}</span>`;
+      html+=`<span class="chip${x.sugg?" sugg":""}${x.rest?" rest":""}" style="--c:${c}" onclick="startEdit(\'${x.id}\')" title="Anklicken: Zutaten bearbeiten">${esc(x.n)}${x.sugg?'<span class="tag">Vorschlag</span>':""}${x.note&&!x.sugg?'<span class="tag">'+esc(x.note)+'</span>':""}</span>`;
     });
     html+="</div>";
   }
@@ -562,7 +562,7 @@ function startEdit(id){
 }
 function cancelEdit(){
   if(draftNew) DATA.dishes=DATA.dishes.filter(x=>x.id!==editing);
-  recOnly=false; draftNew=false; editing=null; draft=null; render();
+  recOnly=false; recOldKey=null; draftNew=false; editing=null; draft=null; render();
 }
 function saveEdit(id){
   if(!draft.n.trim()){ toast("Bitte einen Namen für das Gericht eingeben ✏️"); return; }
@@ -573,8 +573,9 @@ function saveEdit(id){
   recRemember(x,true); recSave();
   if(recOnly){
     if(!(x.ing||[]).length){ toast("Bitte mindestens eine Zutat eingeben ✏️"); return; }
+    if(recOldKey&&recOldKey!==recKey(x.n)){ delete recipes[recOldKey]; recSave(); }
     DATA.dishes=DATA.dishes.filter(y=>y.id!==x.id);
-    recOnly=false; draftNew=false; editing=null; draft=null; save(); render();
+    recOnly=false; recOldKey=null; draftNew=false; editing=null; draft=null; save(); render();
     toast("Rezept ins Rezeptbuch aufgenommen 📖"); return;
   }
   draftNew=false; editing=null; draft=null; save(); render();
@@ -718,6 +719,7 @@ function renderRecipes(){
         <ul>${r.ing.map(([n,q,u])=>`<li>${fq(q,u)||"n. B."} ${esc(n)}</li>`).join("")}</ul></details>
       <div class="actions" style="margin-top:8px">
         <button class="ghost mini" data-k="${att(recKey(r.n))}" onclick="planRecipe(this.dataset.k)">＋ Einplanen</button>
+        <button class="ghost mini" data-k="${att(recKey(r.n))}" onclick="editRecipe(this.dataset.k)">✏️ Bearbeiten</button>
         <button class="ghost mini" data-k="${att(recKey(r.n))}" onclick="delRecipe(this.dataset.k)" title="Aus dem Rezeptbuch entfernen">🗑</button>
       </div></div>`).join("")+`</div></div>`;
   return html;
@@ -726,6 +728,12 @@ function newRecipe(){
   const id=uid("x");
   DATA.dishes.push({id,ev:null,d:null,n:"",note:"",base:persons,ing:[]});
   draftNew=true; recOnly=true; startEdit(id);
+}
+function editRecipe(k){
+  const r=recipes[k]; if(!r) return;
+  const id=uid("x");
+  DATA.dishes.push({id,ev:null,d:null,n:r.n,note:r.note||"",base:r.base||4,ing:r.ing.map(q=>[...q])});
+  draftNew=true; recOnly=true; recOldKey=k; startEdit(id);
 }
 function planRecipe(k){
   const r=recipes[k]; if(!r) return;
