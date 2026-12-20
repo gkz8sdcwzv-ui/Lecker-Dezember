@@ -570,7 +570,7 @@ function saveEdit(id){
   if(!x){ x={id,base:4}; DATA.dishes.push(x); }
   x.n=draft.n.trim(); x.d=draft.d||null; x.note=draft.note.trim(); x.ev=draft.ev||null;
   if(draft.rest){ x.rest=true; x.ing=[]; } else { delete x.rest; x.ing=draft.ing.filter(r=>(""+r[0]).trim()); }
-  recRemember(x,true); recSave();
+  recRemember(x,recOnly); recSave();
   if(recOnly){
     if(!(x.ing||[]).length){ toast("Bitte mindestens eine Zutat eingeben ✏️"); return; }
     if(recOldKey&&recOldKey!==recKey(x.n)){ delete recipes[recOldKey]; recSave(); }
