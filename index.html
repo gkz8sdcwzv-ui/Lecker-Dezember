@@ -273,6 +273,186 @@ const SEED = [
    ["Breite Eiernudeln",500,"g",V],["Schalotten",2,"St.",G],["Butter",0,"",X]]}
 ];
 
+/* Mitgelieferte Rezepte für das Rezeptbuch: [Name, Hinweis, Zutaten] – Mengen für 4 Personen */
+const SEED_RECIPES=[
+ ["Asia Dumplings","Teigblätter feucht abdecken, damit sie nicht austrocknen",[
+   ["Dumpling-Teigblätter",40,"St.",K],["Schweinehack",400,"g",F],["Chinakohl",300,"g",G],["Frühlingszwiebeln",1,"Bund",G],
+   ["Knoblauch",2,"Zehen",G],["Ingwer",1,"Stück",G],["Sojasauce",4,"EL",V],["Sesamöl",2,"EL",V],["Reisessig & Chiliöl (Dip)",0,"",X]]],
+ ["Big Mac Wraps (mit Hackfleisch, Burger Sauce, Salat und Käse)","Hack dünn auf den Wrap drücken und mit der Fleischseite zuerst anbraten",[
+   ["Rinderhack",500,"g",F],["Tortilla-Wraps",8,"St.",B],["Cheddar (Scheiben)",8,"Scheiben",K],["Eisbergsalat",1,"St.",G],
+   ["Zwiebeln",1,"St.",G],["Gewürzgurken",1,"Glas",V],["Burger-Sauce",1,"Glas",V],["Salz, Pfeffer, Paprikapulver",0,"",X]]],
+ ["Birria Tacos","Fleisch etwa 3 Std. schmoren; Tacos in der Brühe wenden und knusprig braten",[
+   ["Rinderschulter",1.2,"kg",F],["Mais- oder Weizentortillas",12,"St.",B],["Getrocknete Chilis (Guajillo/Ancho)",6,"St.",V],
+   ["Gehackte Tomaten",1,"Dose",V],["Rinderfond",600,"ml",V],["Zwiebeln",2,"St.",G],["Knoblauch",4,"Zehen",G],
+   ["Koriander, frisch",1,"Bund",G],["Limette",2,"St.",G],["Reibekäse (Mozzarella)",250,"g",K],["Kreuzkümmel, Oregano, Zimt, Essig",0,"",X]]],
+ ["Blumenkohl-Kartoffel-Curry","",[
+   ["Blumenkohl",1,"St.",G],["Kartoffeln festkochend",600,"g",G],["Zwiebeln",1,"St.",G],["Knoblauch",2,"Zehen",G],
+   ["Ingwer",1,"Stück",G],["Kokosmilch",1,"Dose",V],["Gehackte Tomaten",1,"Dose",V],["Currypaste",2,"EL",V],
+   ["Basmatireis",300,"g",V],["Kurkuma, Kreuzkümmel, Garam Masala",0,"",X]]],
+ ["Braciole (Gefüllte Rinderrouladen in Tomatensauce)","Mindestens 2 Std. leise in der Sauce schmoren",[
+   ["Rinderrouladen",4,"St.",F],["Parmaschinken",4,"Scheiben",F],["Parmesan",80,"g",K],["Semmelbrösel",50,"g",V],
+   ["Petersilie",1,"Bund",G],["Knoblauch",3,"Zehen",G],["Zwiebeln",1,"St.",G],["Passierte Tomaten",700,"ml",V],
+   ["Rotwein, trocken",150,"ml",W],["Küchengarn, Olivenöl, Basilikum",0,"",X]]],
+ ["Chicken Tandoori 🐓🍚🍛","Am besten schon am Vortag marinieren",[
+   ["Hähnchenschenkel",1.2,"kg",F],["Naturjoghurt",300,"g",K],["Tandoori-Paste",3,"EL",V],["Zitrone",1,"St.",G],
+   ["Knoblauch",2,"Zehen",G],["Ingwer",1,"Stück",G],["Basmatireis",300,"g",V],["Naan-Brot",4,"St.",B],["Salatgurke (Raita)",1,"St.",G]]],
+ ["Cholera","Walliser Gemüsekuchen",[
+   ["Blätterteig",2,"Rolle",K],["Kartoffeln festkochend",600,"g",G],["Lauch",2,"Stangen",G],["Äpfel, säuerlich",2,"St.",G],
+   ["Zwiebeln",2,"St.",G],["Raclettekäse",300,"g",K],["Ei",1,"St.",K],["Butter, Salz, Pfeffer, Muskat",0,"",X]]],
+ ["Couscous Salat","Vor dem Essen kurz durchziehen lassen",[
+   ["Couscous",300,"g",V],["Salatgurke",1,"St.",G],["Paprika, rot",1,"St.",G],["Tomaten",3,"St.",G],
+   ["Frühlingszwiebeln",1,"Bund",G],["Petersilie",1,"Bund",G],["Minze, frisch oder getrocknet",0.5,"Bund",G],
+   ["Feta",200,"g",K],["Zitrone",1,"St.",G],["Gemüsebrühe, Olivenöl, Tomatenmark",0,"",X]]],
+ ["Djuvec Reis mit Cevapcici","",[
+   ["Cevapcici",800,"g",F],["Reis",300,"g",V],["Paprika, rot",2,"St.",G],["Zwiebeln",2,"St.",G],["Knoblauch",2,"Zehen",G],
+   ["Erbsen (TK)",150,"g",V],["Ajvar",1,"Glas",V],["Passierte Tomaten",300,"ml",V],["Gemüsebrühe & Paprikapulver",0,"",X]]],
+ ["Döner Deluxe 🥙🥩🥰","",[
+   ["Döner-Fleisch (Kalb oder Hähnchen)",600,"g",F],["Fladenbrot",2,"St.",B],["Eisbergsalat",0.5,"St.",G],["Tomaten",3,"St.",G],
+   ["Salatgurke",1,"St.",G],["Rote Zwiebel",1,"St.",G],["Rotkohl, frisch",300,"g",G],["Griechischer Joghurt",300,"g",K],
+   ["Feta",150,"g",K],["Knoblauch",2,"Zehen",G],["Döner-Gewürz & Chiliflocken",0,"",X]]],
+ ["Fisch mit Brotkruste","",[
+   ["Weißes Fischfilet (z. B. Kabeljau)",700,"g",FI],["Weißbrot (Kruste)",4,"Scheiben",B],["Parmesan",40,"g",K],["Butter",60,"g",K],
+   ["Petersilie",0.5,"Bund",G],["Zitrone",1,"St.",G],["Knoblauch",1,"Zehe",G],["Kartoffeln festkochend",800,"g",G],["Senf, Salz, Pfeffer",0,"",X]]],
+ ["Fish & Chips","",[
+   ["Kabeljaufilet",700,"g",FI],["Mehl",200,"g",V],["Helles Bier",250,"ml",W],["Kartoffeln festkochend",1.2,"kg",G],
+   ["Frittieröl",1,"l",V],["Remoulade",1,"Glas",V],["Erbsen (TK)",300,"g",V],["Zitrone",1,"St.",G],["Backpulver, Salz, Malzessig",0,"",X]]],
+ ["Flammkuchen","",[
+   ["Flammkuchenteig",2,"Rolle",K],["Crème fraîche",300,"g",K],["Speckwürfel",200,"g",F],["Zwiebeln",2,"St.",G],["Salz, Pfeffer, Muskat",0,"",X]]],
+ ["Frikadellen mit Kartoffelbrei und Erbsen 🫛 und Sauce","",[
+   ["Gemischtes Hack",600,"g",F],["Brötchen (vom Vortag)",1,"St.",B],["Ei",1,"St.",K],["Zwiebeln",2,"St.",G],
+   ["Kartoffeln mehlig (Püree)",1,"kg",G],["Milch",200,"ml",K],["Erbsen (TK)",400,"g",V],["Bratenfond",400,"ml",V],
+   ["Senf, Butter, Muskat, Soßenbinder",0,"",X]]],
+ ["Frikadellen mit Kohlrabi unn Grumbeere","",[
+   ["Gemischtes Hack",600,"g",F],["Brötchen (vom Vortag)",1,"St.",B],["Ei",1,"St.",K],["Zwiebeln",1,"St.",G],
+   ["Kohlrabi",3,"St.",G],["Kartoffeln festkochend",1,"kg",G],["Schlagsahne",150,"ml",K],["Petersilie",0.5,"Bund",G],
+   ["Senf, Butter, Mehl, Muskat",0,"",X]]],
+ ["Hähnchen auf dem Drehspiess","Ca. 60–75 Minuten grillen",[
+   ["Ganzes Hähnchen (ca. 1,4 kg)",1,"St.",F],["Zitrone",1,"St.",G],["Knoblauch",3,"Zehen",G],["Rosmarin",2,"Zweige",G],
+   ["Baguette",1,"St.",B],["Küchengarn, Öl, Paprikapulver, Salz",0,"",X]]],
+ ["Hähnchen in Erdnusssoße 🍗🐓🥜","",[
+   ["Hähnchenbrust",600,"g",F],["Erdnussbutter",150,"g",V],["Kokosmilch",1,"Dose",V],["Sojasauce",3,"EL",V],["Limette",1,"St.",G],
+   ["Paprika, rot",1,"St.",G],["Zwiebeln",1,"St.",G],["Knoblauch",2,"Zehen",G],["Ingwer",1,"Stück",G],["Jasminreis",300,"g",V],
+   ["Sambal Oelek & brauner Zucker",0,"",X]]],
+ ["Hähnchen-Geschnetzeltes in Rahmsoße mit Erbsen und Blätterteig Pasteten (Pilze separat für Papa)","Pilze separat braten – nur für Papa",[
+   ["Hähnchenbrust",600,"g",F],["Blätterteig-Pasteten",8,"St.",B],["Schlagsahne",250,"ml",K],["Erbsen (TK)",300,"g",V],
+   ["Champignons",250,"g",G],["Zwiebeln",1,"St.",G],["Hühnerbrühe",300,"ml",V],["Weißwein, trocken",100,"ml",W],["Mehl, Butter, Zitrone",0,"",X]]],
+ ["Hähnchen-Gyros vom Blech mit Ofen-Pommes & Krautsalat","",[
+   ["Hähnchenschenkel ohne Knochen",800,"g",F],["Zwiebeln",2,"St.",G],["Kartoffeln festkochend",1.2,"kg",G],["Weißkohl",600,"g",G],
+   ["Karotten",1,"St.",G],["Griechischer Joghurt",400,"g",K],["Salatgurke",1,"St.",G],["Knoblauch",3,"Zehen",G],["Gyros-Gewürz, Essig, Öl",0,"",X]]],
+ ["Hähnchenbrust in milder Kräuter-Rahmsoße mit Reis","",[
+   ["Hähnchenbrust",700,"g",F],["Schlagsahne",200,"ml",K],["Kräuterfrischkäse",150,"g",K],["Hühnerbrühe",200,"ml",V],
+   ["Schalotten",2,"St.",G],["Petersilie",0.5,"Bund",G],["Schnittlauch",1,"Bund",G],["Reis",300,"g",V],["Butter, Salz, Pfeffer",0,"",X]]],
+ ["Hähnchenschnitzel paniert","",[
+   ["Hähnchenschnitzel",700,"g",F],["Eier",2,"St.",K],["Semmelbrösel",150,"g",V],["Mehl",60,"g",V],["Zitrone",1,"St.",G],
+   ["Kartoffeln festkochend",1,"kg",G],["Butterschmalz, Salz, Pfeffer",0,"",X]]],
+ ["Hotdogs 🌭","",[
+   ["Hotdog-Würstchen",8,"St.",F],["Hotdog-Brötchen",8,"St.",B],["Gewürzgurken",1,"Glas",V],["Röstzwiebeln",100,"g",V],
+   ["Dänische Remoulade",1,"Glas",V],["Ketchup & Senf",0,"",X]]],
+ ["Hühnchenfilet mit Kartoffelbrei und Brokkoli 🥦","",[
+   ["Hähnchenbrust",700,"g",F],["Kartoffeln mehlig (Püree)",1,"kg",G],["Brokkoli",2,"St.",G],["Milch",200,"ml",K],["Butter",50,"g",K],["Muskat, Salz, Öl",0,"",X]]],
+ ["Involtini","",[
+   ["Kalbsschnitzel, dünn",600,"g",F],["Parmaschinken",8,"Scheiben",F],["Mozzarella",250,"g",K],["Getrocknete Tomaten in Öl",1,"Glas",V],
+   ["Basilikum",1,"Bund",G],["Weißwein, trocken",150,"ml",W],["Passierte Tomaten",400,"ml",V],["Zahnstocher, Olivenöl",0,"",X]]],
+ ["Irish Stew","Ca. 2 Std. schmoren",[
+   ["Lammschulter",800,"g",F],["Kartoffeln festkochend",800,"g",G],["Karotten",4,"St.",G],["Zwiebeln",3,"St.",G],["Lauch",1,"Stange",G],
+   ["Lammfond",800,"ml",V],["Dunkles Bier (Stout)",330,"ml",W],["Thymian, Lorbeer, Petersilie",0,"",X]]],
+ ["Kalbsbraten oder Kalbsrouladen in feiner Soße mit Reis","Braten ca. 2 Std. schmoren",[
+   ["Kalbsbraten oder Kalbsrouladen",1,"kg",F],["Suppengemüse (Karotte, Sellerie, Lauch)",1,"Bund",G],["Zwiebeln",2,"St.",G],
+   ["Kalbsfond",500,"ml",V],["Weißwein, trocken",200,"ml",W],["Schlagsahne",150,"ml",K],["Reis",300,"g",V],
+   ["Für Rouladen: Senf, Speck, Gurken",0,"",X]]],
+ ["Kichererbsen-Curry","",[
+   ["Kichererbsen",2,"Dosen",V],["Kokosmilch",1,"Dose",V],["Gehackte Tomaten",1,"Dose",V],["Blattspinat, frisch",200,"g",G],
+   ["Zwiebeln",1,"St.",G],["Knoblauch",2,"Zehen",G],["Ingwer",1,"Stück",G],["Basmatireis",300,"g",V],["Currypulver, Kurkuma, Kreuzkümmel",0,"",X]]],
+ ["Lachsfilet mariniert und im Airfryer gebraten","Ca. 10 Minuten bei 190 °C",[
+   ["Lachsfilet",600,"g",FI],["Sojasauce",4,"EL",V],["Honig",2,"EL",V],["Knoblauch",2,"Zehen",G],["Limette",1,"St.",G],
+   ["Ingwer",1,"Stück",G],["Brokkoli",1,"St.",G],["Jasminreis",300,"g",V],["Sesam",0,"",X]]],
+ ["Lachsfilet mit breiten Nudeln","",[
+   ["Lachsfilet",600,"g",FI],["Breite Eiernudeln",500,"g",V],["Schlagsahne",200,"ml",K],["Schalotten",2,"St.",G],["Zitrone",1,"St.",G],
+   ["Dill",1,"Bund",G],["Weißwein, trocken",100,"ml",W],["Butter, Salz, Pfeffer",0,"",X]]],
+ ["Linsen Dal mit Reis","",[
+   ["Rote Linsen",300,"g",V],["Kokosmilch",1,"Dose",V],["Gehackte Tomaten",1,"Dose",V],["Zwiebeln",1,"St.",G],["Knoblauch",2,"Zehen",G],
+   ["Ingwer",1,"Stück",G],["Basmatireis",300,"g",V],["Koriander, frisch",0.5,"Bund",G],["Kurkuma, Kreuzkümmel, Garam Masala",0,"",X]]],
+ ["Maultaschen mit Sauerrahm und Maggi","",[
+   ["Maultaschen",800,"g",K],["Sauerrahm",300,"g",K],["Zwiebeln",2,"St.",G],["Schnittlauch",1,"Bund",G],["Maggi, Butter, Gemüsebrühe",0,"",X]]],
+ ["Orientalischer Spinat Strudel","",[
+   ["Strudel-/Blätterteig",2,"Rolle",K],["Blattspinat (TK)",600,"g",V],["Feta",200,"g",K],["Zwiebeln",1,"St.",G],["Knoblauch",2,"Zehen",G],
+   ["Pinienkerne",50,"g",V],["Rosinen",50,"g",V],["Ei",1,"St.",K],["Naturjoghurt",200,"g",K],["Kreuzkümmel, Zimt, Sesam",0,"",X]]],
+ ["Pad Kra Pao","Thai-Basilikum erst ganz zum Schluss dazugeben",[
+   ["Schweine- oder Hähnchenhack",500,"g",F],["Thai-Basilikum",1,"Bund",G],["Knoblauch",4,"Zehen",G],["Chilischoten",3,"St.",G],
+   ["Grüne Bohnen",200,"g",G],["Austernsauce",3,"EL",V],["Sojasauce",2,"EL",V],["Fischsauce",1,"EL",V],["Jasminreis",300,"g",V],
+   ["Eier",4,"St.",K],["Zucker & Öl",0,"",X]]],
+ ["Pad Thai","",[
+   ["Reisbandnudeln",300,"g",V],["Hähnchenbrust oder Garnelen",400,"g",F],["Eier",2,"St.",K],["Sojasprossen",200,"g",G],
+   ["Frühlingszwiebeln",1,"Bund",G],["Erdnüsse",80,"g",V],["Limette",2,"St.",G],["Tamarindenpaste",2,"EL",V],
+   ["Fischsauce",3,"EL",V],["Knoblauch",2,"Zehen",G],["Brauner Zucker & Chiliflocken",0,"",X]]],
+ ["Pfannengemüse mit Kartoffeln","",[
+   ["Kartoffeln festkochend",800,"g",G],["Zucchini",2,"St.",G],["Paprika",2,"St.",G],["Champignons",250,"g",G],["Zwiebeln",1,"St.",G],
+   ["Knoblauch",2,"Zehen",G],["Kräuterquark",250,"g",K],["Olivenöl & Kräuter",0,"",X]]],
+ ["Piccata Milanese","",[
+   ["Kalbsschnitzel, klein",600,"g",F],["Eier",3,"St.",K],["Parmesan",80,"g",K],["Spaghetti",400,"g",V],["Passierte Tomaten",500,"ml",V],
+   ["Zwiebeln",1,"St.",G],["Zitrone",1,"St.",G],["Mehl, Butter, Basilikum",0,"",X]]],
+ ["Piroggi 🥟","",[
+   ["Mehl",500,"g",V],["Ei",1,"St.",K],["Kartoffeln mehlig (Püree)",600,"g",G],["Quark",250,"g",K],["Zwiebeln",2,"St.",G],
+   ["Speckwürfel",150,"g",F],["Schmand",1,"Becher",K],["Butter, Salz, Pfeffer",0,"",X]]],
+ ["Quesadillas","",[
+   ["Tortilla-Wraps",8,"St.",B],["Reibekäse (Mozzarella)",300,"g",K],["Hähnchenbrust",400,"g",F],["Paprika, rot",1,"St.",G],
+   ["Mais",1,"Dose",V],["Frühlingszwiebeln",1,"Bund",G],["Schmand",1,"Becher",K],["Salsa",1,"Glas",V],["Fajita-Gewürz",0,"",X]]],
+ ["Quiche","",[
+   ["Mürbeteig",1,"Rolle",K],["Speckwürfel",200,"g",F],["Eier",4,"St.",K],["Schlagsahne",200,"ml",K],["Gruyère",150,"g",K],
+   ["Zwiebeln",1,"St.",G],["Lauch",1,"Stange",G],["Salz, Pfeffer, Muskat",0,"",X]]],
+ ["Ramen mit Brühe und Ei und Chicken oder Beef","Eier 6½ Minuten kochen",[
+   ["Ramen-Nudeln",400,"g",V],["Hähnchenbrust oder Rindersteak",500,"g",F],["Eier",4,"St.",K],["Hühnerbrühe",1.5,"l",V],
+   ["Pak Choi",300,"g",G],["Shiitake oder Champignons",200,"g",G],["Frühlingszwiebeln",1,"Bund",G],["Ingwer",1,"Stück",G],
+   ["Knoblauch",2,"Zehen",G],["Misopaste",2,"EL",V],["Sojasauce",4,"EL",V],["Sesamöl, Sesam, Chiliöl",0,"",X]]],
+ ["Spaghetti Carbonara 🥓🥚","Sauce ohne Hitze unterheben, sonst stockt das Ei",[
+   ["Spaghetti",500,"g",V],["Guanciale oder Pancetta",200,"g",F],["Eier",4,"St.",K],["Pecorino oder Parmesan",100,"g",K],["Schwarzer Pfeffer & Salz",0,"",X]]],
+ ["Spaghetti mit Fleischbällchen","",[
+   ["Spaghetti",500,"g",V],["Gemischtes Hack",500,"g",F],["Ei",1,"St.",K],["Semmelbrösel",50,"g",V],["Parmesan",80,"g",K],
+   ["Passierte Tomaten",700,"ml",V],["Zwiebeln",1,"St.",G],["Knoblauch",2,"Zehen",G],["Basilikum",1,"Bund",G],["Olivenöl & Oregano",0,"",X]]],
+ ["Spießbraten mit Zackziki und Kartoffelsalat","Fleisch am Vortag mit Zwiebeln einlegen",[
+   ["Schweinenacken (Spießbraten)",1.2,"kg",F],["Zwiebeln",4,"St.",G],["Griechischer Joghurt",500,"g",K],["Salatgurke",1,"St.",G],
+   ["Knoblauch",3,"Zehen",G],["Kartoffeln festkochend",1.2,"kg",G],["Gemüsebrühe",200,"ml",V],["Schnittlauch",1,"Bund",G],["Essig, Öl, Senf, Paprikapulver",0,"",X]]],
+ ["Steaks 🥩","Vorher auf Zimmertemperatur bringen und nach dem Braten ruhen lassen",[
+   ["Rindersteaks (à 200–250 g)",4,"St.",F],["Kräuterbutter",100,"g",K],["Kartoffeln festkochend",1,"kg",G],
+   ["Salatblätter",1,"kl. Kopf",G],["Rosmarin",2,"Zweige",G],["Meersalz, Pfeffer, Öl",0,"",X]]],
+ ["Stuffato / Rinderschmorbraten","Ca. 3 Std. schmoren",[
+   ["Rinderschmorbraten",1.2,"kg",F],["Rotwein, kräftig",500,"ml",W],["Karotten",3,"St.",G],["Staudensellerie",2,"Stangen",G],
+   ["Zwiebeln",2,"St.",G],["Knoblauch",3,"Zehen",G],["Passierte Tomaten",400,"ml",V],["Rinderfond",400,"ml",V],
+   ["Pappardelle oder Polenta",400,"g",V],["Lorbeer, Nelken, Rosmarin",0,"",X]]],
+ ["Sushi 🍱 🍣","Fisch in Sushi-Qualität erst am selben Tag kaufen",[
+   ["Sushireis",500,"g",V],["Reisessig",80,"ml",V],["Nori-Blätter",10,"St.",V],["Lachs (Sushi-Qualität)",300,"g",FI],
+   ["Thunfisch (Sushi-Qualität)",200,"g",FI],["Salatgurke",1,"St.",G],["Avocados, reif",2,"St.",G],["Frischkäse",150,"g",K],
+   ["Sojasauce",100,"ml",V],["Eingelegter Ingwer",1,"Glas",V],["Wasabi, Zucker, Salz",0,"",X]]],
+ ["Tortillaschnecken überbacken","",[
+   ["Tortilla-Wraps",6,"St.",B],["Rinderhack",400,"g",F],["Frischkäse",200,"g",K],["Reibekäse (Mozzarella)",200,"g",K],
+   ["Paprika, rot",1,"St.",G],["Mais",1,"Dose",V],["Passierte Tomaten",400,"ml",V],["Zwiebeln",1,"St.",G],["Paprikapulver & Kreuzkümmel",0,"",X]]],
+ ["Türkische Pasta mit Hackfleisch, griechischem Joghurt und Petersilie","",[
+   ["Rinderhack",500,"g",F],["Farfalle",500,"g",V],["Griechischer Joghurt",500,"g",K],["Knoblauch",3,"Zehen",G],["Zwiebeln",1,"St.",G],
+   ["Butter",80,"g",K],["Petersilie",1,"Bund",G],["Tomatenmark",2,"EL",X],["Pul Biber / Paprikapulver",0,"",X]]],
+ ["Wan Tans 🥟🥟","",[
+   ["Wan-Tan-Teigblätter",40,"St.",K],["Schweinehack",300,"g",F],["Garnelen",150,"g",FI],["Frühlingszwiebeln",1,"Bund",G],
+   ["Ingwer",1,"Stück",G],["Knoblauch",1,"Zehe",G],["Sojasauce",3,"EL",V],["Sesamöl",1,"EL",V],["Sweet-Chili-Sauce",1,"Glas",V],["Öl zum Frittieren oder Brühe",0,"",X]]],
+ ["Wraps mit Chili 🌶️🫘🌮","",[
+   ["Tortilla-Wraps",8,"St.",B],["Rinderhack",500,"g",F],["Kidneybohnen",1,"Dose",V],["Mais",1,"Dose",V],["Gehackte Tomaten",1,"Dose",V],
+   ["Zwiebeln",1,"St.",G],["Knoblauch",2,"Zehen",G],["Salatblätter",1,"kl. Kopf",G],["Reibekäse (Cheddar)",150,"g",K],["Schmand",1,"Becher",K],
+   ["Chili, Kreuzkümmel, Paprikapulver",0,"",X]]],
+ ["Wraps mit Pulled Chicken 🐓🍗🌮","",[
+   ["Tortilla-Wraps",8,"St.",B],["Hähnchenbrust",700,"g",F],["BBQ-Sauce",250,"ml",V],["Weißkohl",300,"g",G],["Karotten",2,"St.",G],
+   ["Rote Zwiebel",1,"St.",G],["Schmand",1,"Becher",K],["Mayonnaise, Essig, Paprikapulver",0,"",X]]],
+ ["Zitronen-Hühnchen mit Zucchini und Pellkartoffeln","",[
+   ["Hähnchenschenkel",1.2,"kg",F],["Zitrone",2,"St.",G],["Zucchini",3,"St.",G],["Kartoffeln festkochend",1,"kg",G],["Knoblauch",3,"Zehen",G],
+   ["Rosmarin",2,"Zweige",G],["Kräuterquark",250,"g",K],["Olivenöl, Salz, Pfeffer",0,"",X]]],
+ ["Zucchiniquiche","",[
+   ["Mürbeteig",1,"Rolle",K],["Zucchini",3,"St.",G],["Eier",3,"St.",K],["Schlagsahne",200,"ml",K],["Feta",150,"g",K],
+   ["Zwiebeln",1,"St.",G],["Knoblauch",1,"Zehe",G],["Thymian, Muskat, Salz",0,"",X]]],
+ ["Zuppa di piselli","Italienische Erbsensuppe",[
+   ["Erbsen (TK)",750,"g",V],["Kartoffeln mehlig",250,"g",G],["Zwiebeln",1,"St.",G],["Pancetta",100,"g",F],["Gemüsebrühe",1,"l",V],
+   ["Parmesan",50,"g",K],["Minze, frisch oder getrocknet",0.5,"Bund",G],["Ciabatta",1,"St.",B],["Olivenöl, Salz, Pfeffer",0,"",X]]],
+ ["Zwiebelsuppe","",[
+   ["Zwiebeln",1,"kg",G],["Rinderfond",1.2,"l",V],["Weißwein, trocken",150,"ml",W],["Gruyère",150,"g",K],["Baguette",1,"St.",B],
+   ["Butter",50,"g",K],["Mehl, Thymian, Lorbeer",0,"",X]]]
+];
+
 
 /* ============ STATE ============ */
 const LS="ld26-";
@@ -694,6 +874,19 @@ function recRemember(x,force){
   return true;
 }
 function recHarvest(){ let ch=false; DATA.dishes.forEach(x=>{ if(recRemember(x)) ch=true; }); if(ch) recSave(); }
+/* Jedes mitgelieferte Rezept wird nur einmal ergänzt: Eigene Fassungen bleiben, Gelöschtes kommt nicht zurück */
+function recSeed(){
+  let done=[];
+  try{ done=JSON.parse(localStorage.getItem(LS+"recseed")||"[]"); }catch(e){}
+  SEED_RECIPES.forEach(([n,note,ing])=>{
+    const k=recKey(n);
+    if(done.includes(k)) return;
+    done.push(k);
+    if(!recipes[k]) recipes[k]={n,note,base:4,ing:ing.map(r=>[...r])};
+  });
+  recSave();
+  try{ localStorage.setItem(LS+"recseed",JSON.stringify(done)); }catch(e){}
+}
 function recApply(){
   if(!draft||draft.rest||draft.ing.length) return;
   const r=recipes[recKey(draft.n||"")];
@@ -1085,6 +1278,7 @@ _dlg.addEventListener("cancel",e=>{ e.preventDefault(); _dlgCancel(); });
 _dlg.addEventListener("click",e=>{ if(e.target===_dlg) _dlgCancel(); });
 recLoad();
 recHarvest();
+recSeed();
 syncInit();
 render();
 syncSetState(sync.state);
